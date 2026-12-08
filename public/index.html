@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#25173d">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Город для всех — командная игра на один урок. Распределите городской бюджет и учтите потребности жителей.">
+  <title>Город для всех · Командная игра</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./teacher.css">
+  <link rel="stylesheet" href="./team.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К содержанию</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="./" aria-label="Город для всех, главная">
+        <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Город для всех</span>
+      </a>
+      <nav class="site-nav" id="navigation" aria-label="Режимы игры"></nav>
+    </div>
+  </header>
+  <main class="site-content" id="content">
+    <div id="app"><p class="loading-message">Открываем игру…</p></div>
+    <div class="notification" id="notification" aria-live="polite" aria-atomic="true"></div>
+  </main>
+</body>
+</html>

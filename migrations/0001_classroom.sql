@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS lessons (
+  code TEXT PRIMARY KEY NOT NULL,
+  version INTEGER NOT NULL,
+  room TEXT NOT NULL
+);

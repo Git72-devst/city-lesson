@@ -1,0 +1,7 @@
+dist/
+outputs/
+.data/
+*.tgz
+.wrangler/
+.dev.vars*
+node_modules/
