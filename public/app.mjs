@@ -105,12 +105,14 @@ function joinForm() {
 
 function renderHome() {
   return `
-    <section class="home-intro" aria-labelledby="home-title">
-      <div>
-        <h1 id="home-title">Город мечты</h1>
-        <p>Распределите бюджет и постройте город с учётом потребностей жителей.</p>
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="hero-visual"><img src="./city-hero.jpg" alt="" width="1536" height="1024" fetchpriority="high"></div>
+      <div class="hero-content">
+        <p class="hero-label">Командная игра · 45 минут</p>
+        <h1 id="home-title">Город<br> <span>мечты</span></h1>
+        <p>Постройте город, в котором хочется жить. Распределите бюджет и учтите потребности каждого жителя.</p>
+        <button class="button hero-qr" type="button" data-open-site-qr aria-haspopup="dialog" aria-controls="site-qr-dialog">QR-код сайта</button>
       </div>
-      <button class="button button-quiet" type="button" data-open-site-qr aria-haspopup="dialog" aria-controls="site-qr-dialog">QR-код сайта</button>
     </section>
     <section class="mode-grid" aria-label="Режимы игры">
       <article class="panel mode-card mode-team">
