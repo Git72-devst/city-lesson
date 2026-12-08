@@ -20,17 +20,19 @@
 .teacher-setup-form, .setup-teams { display: grid; gap: 1rem; }
 .teacher-setup-form > .button { justify-self: start; }
 .teacher-setup-form .setup-team-count { width: min(100%, 14rem); }
-.teacher-setup-form:has(select[name=teamCount] option[value='3']:checked) [data-fourth-team] { display: none; }
 .setup-team-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(7rem, 10rem);
   align-items: end;
   gap: .75rem;
+  margin: 0;
+  min-inline-size: 0;
   padding: .85rem;
   background: #faf7fd;
   border: 1px solid var(--line);
   border-radius: 16px;
 }
+.setup-team-row[hidden] { display: none; }
 .teacher-page .form-field { display: grid; gap: .35rem; color: var(--ink); font-size: .9rem; font-weight: 650; }
 .teacher-page .form-field :is(input, select) {
   min-width: 0;

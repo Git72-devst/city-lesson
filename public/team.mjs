@@ -147,7 +147,7 @@ function renderResidents(view, esc, busy) {
   if (!team.cardsAccepted) return renderWheel(view, esc, busy);
 
   return `<section class="panel team-section residents-section" aria-labelledby="residents-title">
-    <div class="section-header"><div><h2 id="residents-title">Жители города</h2><p>Проверьте, что уже предусмотрел ваш город.</p></div><span class="status-chip">${team.cards.length} карточек</span></div>
+    <div class="section-header"><div><h2 id="residents-title">Жители города</h2><p>Проверьте, что уже предусмотрел ваш город.</p></div><span class="status-chip">Карточки · ${team.cards.length}</span></div>
     <div class="resident-grid">${team.cards.map((id) => {
       const card = CARDS.find((resident) => resident.id === id);
       return `<article class="resident-card">

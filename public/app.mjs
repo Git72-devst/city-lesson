@@ -160,6 +160,15 @@ function restoreInputs(state, restoreFields) {
   for (const form of app.querySelectorAll('[data-form="quota"]')) updateQuotaProgress(form);
 }
 
+function updateSetupTeams(form) {
+  const teamCount = Number(form.elements.teamCount.value);
+  for (const row of form.querySelectorAll('fieldset[data-setup-team]')) {
+    const inactive = Number(row.dataset.setupTeam) > teamCount;
+    row.hidden = inactive;
+    row.disabled = inactive;
+  }
+}
+
 function render({ preserve = false, restoreFields = preserve } = {}) {
   const previous = preserve ? captureInputs() : null;
   const ctx = { view, origin: baseUrl.href, classCode: session?.classCode, boardCode, formatClock, esc, busy, teamTab };
@@ -181,6 +190,8 @@ function render({ preserve = false, restoreFields = preserve } = {}) {
   else if (role === 'board') app.innerHTML = view ? renderBoard(ctx) : emptyRole();
   else app.innerHTML = view ? renderTeam(ctx) : emptyRole();
   restoreInputs(previous, restoreFields);
+  const setupForm = app.querySelector('form[data-form="create"]');
+  if (setupForm) updateSetupTeams(setupForm);
   updateClocks();
 }
 
@@ -403,6 +414,11 @@ app.addEventListener('submit', async event => {
 app.addEventListener('input', event => {
   const form = event.target.closest('form[data-form="quota"]');
   if (form) updateQuotaProgress(form);
+});
+
+app.addEventListener('change', event => {
+  const select = event.target.closest('select[name="teamCount"]');
+  if (select?.form?.dataset.form === 'create') updateSetupTeams(select.form);
 });
 
 async function copyText(text) {

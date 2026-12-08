@@ -1,3 +1,7 @@
+export const MAX_TEAMS = 4;
+export const MAX_PLAYERS_PER_TEAM = 6;
+const LEGACY_MAX_PLAYERS_PER_TEAM = 7;
+
 export const BUILDINGS = [
   { id: 'school', name: 'Школа', emoji: '🏫', price: 25, mandatory: true, description: 'Учёба и занятия для детей.', effects: { fairness: 1, care: 1, responsibility: 2 } },
   { id: 'hospital', name: 'Больница', emoji: '🏥', price: 25, mandatory: true, description: 'Медицинская помощь жителям.', effects: { fairness: 1, care: 2, responsibility: 2 } },
@@ -104,8 +108,9 @@ function requireRule(condition, message, status = 400) {
   if (!condition) throw Object.assign(new Error(message), { status, statusCode: status });
 }
 
-export function createGame({ teams }) {
-  requireRule(Array.isArray(teams) && [3, 4].includes(teams.length), 'Добавьте 3 или 4 команды.');
+export function createGame({ teams }, { allowLegacyRoster = false } = {}) {
+  requireRule(Array.isArray(teams) && teams.length >= 1 && teams.length <= MAX_TEAMS, `Добавьте от 1 до ${MAX_TEAMS} команд.`);
+  const maxPlayers = allowLegacyRoster ? LEGACY_MAX_PLAYERS_PER_TEAM : MAX_PLAYERS_PER_TEAM;
   const names = new Set();
   const codes = new Set();
   const roster = teams.map(({ name, code, playerCount }, index) => {
@@ -114,7 +119,7 @@ export function createGame({ teams }) {
     requireRule(teamName.length > 0 && teamName.length <= 32, 'Название команды должно занимать от 1 до 32 символов.');
     requireRule(!names.has(teamName.toLowerCase()), 'Названия команд должны отличаться.');
     requireRule(teamCode.length > 0 && !codes.has(teamCode), 'Каждой команде нужен свой код.');
-    requireRule(Number.isInteger(playerCount) && playerCount >= 5 && playerCount <= 7, 'В каждой команде должно быть от 5 до 7 игроков.');
+    requireRule(Number.isInteger(playerCount) && playerCount >= 1 && playerCount <= maxPlayers, `В каждой команде может быть от 1 до ${maxPlayers} игроков.`);
     names.add(teamName.toLowerCase());
     codes.add(teamCode);
     const id = `t${index + 1}`;
@@ -242,7 +247,7 @@ function withTeacher(game, action, phase, now) {
   if (action.type === 'restart') {
     requireRule(game.startedAt != null, 'Сначала начните урок.', 409);
     const teams = game.teams.map(team => ({ name: team.name, code: team.code, playerCount: team.players.length }));
-    Object.assign(game, createGame({ teams }));
+    Object.assign(game, createGame({ teams }, { allowLegacyRoster: true }));
     return { message: 'Игра сброшена. Код урока сохранён. Запустите таймер, когда все будут готовы.' };
   }
 
@@ -348,7 +353,7 @@ function withTeam(game, role, action, phase) {
     }
     requireRule(!team.cards.length, 'У команды уже есть карточки жителей.', 409);
     const draw = CARDS.map(card => card.id);
-    const count = team.players.length - 2;
+    const count = Math.max(1, team.players.length - 2);
     for (let index = 0; index < count; index += 1) {
       const pick = index + Math.floor(Math.random() * (draw.length - index));
       [draw[index], draw[pick]] = [draw[pick], draw[index]];

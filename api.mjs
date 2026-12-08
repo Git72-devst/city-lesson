@@ -1,4 +1,4 @@
-import { applyAction, createGame, publicView } from './public/game.mjs';
+import { MAX_PLAYERS_PER_TEAM, MAX_TEAMS, applyAction, createGame, publicView } from './public/game.mjs';
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const classPattern = /^[A-Z2-9]{5}$/;
@@ -30,8 +30,8 @@ async function readBody(request) {
 
 async function newLesson(request, storage) {
   const { teams } = await readBody(request);
-  if (!Array.isArray(teams) || ![3, 4].includes(teams.length)) {
-    return reply({ error: 'Выберите три или четыре команды.' }, 400);
+  if (!Array.isArray(teams) || teams.length < 1 || teams.length > MAX_TEAMS) {
+    return reply({ error: `Выберите от 1 до ${MAX_TEAMS} команд.` }, 400);
   }
   const reserved = new Set();
   const config = teams.map(team => {
@@ -44,8 +44,11 @@ async function newLesson(request, storage) {
       playerCount: team?.playerCount,
     };
   });
-  if (config.some(team => !team.name || team.name.length > 32 || ![5, 6, 7].includes(team.playerCount))) {
-    return reply({ error: 'У каждой команды должно быть название и от 5 до 7 игроков.' }, 400);
+  if (config.some(team => !team.name || team.name.length > 32)) {
+    return reply({ error: 'У каждой команды должно быть название длиной до 32 символов.' }, 400);
+  }
+  if (config.some(({ playerCount }) => !Number.isInteger(playerCount) || playerCount < 1 || playerCount > MAX_PLAYERS_PER_TEAM)) {
+    return reply({ error: `Укажите целое число игроков от 1 до ${MAX_PLAYERS_PER_TEAM} в каждой команде.` }, 400);
   }
   if (new Set(config.map(team => team.name.toLocaleLowerCase('ru'))).size !== config.length) {
     return reply({ error: 'У каждой команды должно быть своё название.' }, 400);

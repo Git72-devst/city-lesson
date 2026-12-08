@@ -1,4 +1,4 @@
-import { PHASES, REFLECTION, REFLECTION_SUMMARY } from './game.mjs';
+import { MAX_PLAYERS_PER_TEAM, PHASES, REFLECTION, REFLECTION_SUMMARY } from './game.mjs';
 
 const names = ['Огонь', 'Вода', 'Воздух', 'Земля'];
 const tokens = ['✹', '◒', '✦', '◆'];
@@ -38,6 +38,10 @@ function mark(team) {
 
 function renderSetup({ busy }) {
   const disabled = busy ? 'disabled' : '';
+  const playerOptions = Array.from({ length: MAX_PLAYERS_PER_TEAM }, (_, index) => {
+    const count = index + 1;
+    return `<option value="${count}"${count === MAX_PLAYERS_PER_TEAM ? ' selected' : ''}>${count}</option>`;
+  }).join('');
   return `
     <section class="panel teacher-setup" aria-labelledby="setup-title">
       <header class="section-heading">
@@ -47,19 +51,26 @@ function renderSetup({ busy }) {
       </header>
       <form data-form="create" class="teacher-setup-form">
         <label class="form-field setup-team-count">Количество команд
-          <select name="teamCount"><option value="3">3 команды</option><option value="4" selected>4 команды</option></select>
+          <select name="teamCount">
+            <option value="1">1 команда</option>
+            <option value="2">2 команды</option>
+            <option value="3">3 команды</option>
+            <option value="4" selected>4 команды</option>
+          </select>
         </label>
         <div class="setup-teams">
-          ${names.map((name, index) => `
-            <div class="setup-team-row"${index === 3 ? ' data-fourth-team' : ''}>
-              ${mark({ id: `t${index + 1}` })}
-              <label class="form-field">Название команды ${index + 1}
-                <input name="name${index + 1}" value="${name}" maxlength="32"${index === 3 ? '' : ' required'} autocomplete="off">
+          ${names.map((name, index) => {
+            const number = index + 1;
+            return `<fieldset class="setup-team-row" data-setup-team="${number}" aria-label="Команда ${number}">
+              ${mark({ id: `t${number}` })}
+              <label class="form-field">Название команды ${number}
+                <input name="name${number}" value="${name}" maxlength="32" required autocomplete="off">
               </label>
               <label class="form-field">Участники
-                <select name="playerCount${index + 1}" aria-label="Участники команды ${index + 1}"><option value="5">5</option><option value="6" selected>6</option><option value="7">7</option></select>
+                <select name="playerCount${number}" aria-label="Участники команды ${number}">${playerOptions}</select>
               </label>
-            </div>`).join('')}
+            </fieldset>`;
+          }).join('')}
         </div>
         <button class="button button-primary" type="submit" ${disabled}>Создать урок</button>
       </form>
