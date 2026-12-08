@@ -132,7 +132,7 @@ function renderWheel(view, esc, busy) {
     </div>
     <div class="wheel-copy">
       <h2 id="wheel-title">${drew ? 'Ваши жители' : 'Колесо персонажей'}</h2>
-      <p>${team.ending ? 'Жеребьёвка завершена.' : drew ? `Выпало карточек · ${team.cards.length}. Примите жителей, чтобы узнать их потребности.` : isOpen ? 'Один случайный набор на команду. Каждый житель влияет на план города.' : 'Жеребьёвка откроется на этапе жеребьёвки.'}</p>
+      <p>${team.ending ? 'Жеребьёвка закрыта.' : drew ? `Выпало карточек · ${team.cards.length}. Примите жителей, чтобы узнать их потребности.` : isOpen ? 'Один случайный набор на команду. Каждый житель влияет на план города.' : 'Колесо откроется на этапе «Правила и жребий».'}</p>
       ${drew ? `<ul class="wheel-results">${team.cards.map((id) => {
         const card = CARDS.find((resident) => resident.id === id);
         return `<li>${symbol(card.emoji)} ${esc(card.name)}</li>`;
@@ -170,7 +170,7 @@ function renderShop(view, esc, busy) {
   const cards = team.cardsAccepted ? CARDS.filter((card) => team.cards.includes(card.id)) : [];
   return `<section class="panel team-section shop-section" aria-labelledby="shop-title">
     <div class="section-header">
-      <div><h2 id="shop-title">Магазин зданий</h2><p>${active ? 'Покупки оплачиваются из казны. Налоги предназначены для школы и больницы.' : team.ending ? 'Строительство завершено.' : 'Покупки открываются на этапе строительства.'}</p></div>
+      <div><h2 id="shop-title">Магазин зданий</h2><p>${active ? 'Покупки оплачиваются из казны. Налоги предназначены для школы и больницы.' : team.ending ? 'Покупки закрыты.' : 'Покупки откроются на этапе «Строительство».'}</p></div>
       <span class="status-chip">В казне · ${txt(team.commonBalance)}</span>
     </div>
     ${active && shortage ? `<div class="quota-callout" role="status"><div><strong>${esc(shortage.building.name)} · не хватает ${txt(shortage.amount)} балл.</strong><p>${team.quotasPassed < view.quotaTarget ? 'Пополните казну взносом или пройдите «Квоты».' : 'Пополните казну добровольным взносом.'}</p></div>${team.quotasPassed < view.quotaTarget ? tabButton('quotas', 'Открыть «Квоты»', 'primary') : ''}</div>` : ''}
@@ -210,7 +210,7 @@ function renderQuotas(view, esc, busy) {
     </form>` : `<div class="quota-empty">
       ${symbol(finished ? '✓' : '◈')}
       <h3>${finished ? 'Все задания пройдены' : 'Резерв для строительства'}</h3>
-      <p>${finished ? 'Команда получила все бонусы мини-игры.' : 'Задание откроется, когда на покупку здания не хватит баллов.'}</p>
+      <p>${finished ? 'Команда получила все бонусы мини-игры.' : team.ending ? 'Задания «Квот» закрыты.' : 'На этапе «Строительство» задание откроется, если на покупку здания не хватит баллов.'}</p>
       ${tabButton('shop', 'Открыть магазин')}
     </div>`}
   </section>`;

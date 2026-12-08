@@ -95,7 +95,8 @@
   padding: 0;
   list-style: none;
 }
-.lesson-phases li {
+.lesson-phases li { display: grid; min-width: 0; }
+.lesson-phases .phase-tile {
   display: grid;
   align-content: start;
   gap: .25rem;
@@ -105,13 +106,20 @@
   color: #fff;
   background: #ffffff18;
   border: 1px solid #ffffff29;
+  font: inherit;
   font-size: .875rem;
   line-height: 1.25;
+  text-align: start;
 }
+.lesson-phases button.phase-tile:enabled { background: #ffffff26; border-color: #b9a4d2; cursor: pointer; }
+.lesson-phases button.phase-tile:enabled:hover { background: #ffffff3b; border-color: #e8d9f7; }
+.lesson-phases button.phase-tile:focus-visible { outline: 2px solid #e5f2da; outline-offset: 2px; }
+.lesson-phases button.phase-tile:disabled { cursor: default; opacity: 1; }
 .lesson-phases span { overflow-wrap: anywhere; font-weight: 700; }
 .lesson-phases small { color: #e6dbf7; font-size: .8rem; }
-.lesson-phases li[aria-current='step'] { color: #273521; background: #e5f2da; border-color: #e5f2da; }
+.lesson-phases li[aria-current='step'] .phase-tile { color: #273521; background: #e5f2da; border-color: #e5f2da; }
 .lesson-phases li[aria-current='step'] small { color: #42593a; }
+.teacher-page .lesson-phase-hint { margin-top: .6rem; color: #e6dbf7; font-size: .875rem; }
 
 .class-code, .invite-actions { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
 .class-code { width: fit-content; max-width: 100%; background: var(--lilac); padding: .65rem .75rem .65rem 1rem; border-radius: 14px; }
@@ -234,7 +242,7 @@
   .overview-timer { justify-items: start; }
   .lesson-controls { justify-content: flex-start; }
   .lesson-phases { margin-top: 1rem; }
-  .lesson-phases li { padding: .55rem .5rem; }
+  .lesson-phases .phase-tile { padding: .55rem .5rem; }
   .standings, .board-reflection ol { grid-template-columns: 1fr; }
 }
 

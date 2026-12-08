@@ -77,11 +77,15 @@ function renderSetup({ busy }) {
     </section>`;
 }
 
-function phaseTrack(phase) {
-  return `<ol class="lesson-phases" aria-label="Этапы урока">${PHASES.map(item => `
-    <li${phase.id === item.id ? ' aria-current="step"' : ''}>
-      <span>${item.title}</span><small>${item.from}–${item.to} мин</small>
-    </li>`).join('')}</ol>`;
+function phaseTrack(phase, { teacher = false, canChange = false } = {}) {
+  return `<ol class="lesson-phases" aria-label="Этапы урока">${PHASES.map(item => {
+    const content = `<span>${item.title}</span><small>${item.from}–${item.to} мин</small>`;
+    const available = canChange && item.from > phase.from;
+    const tile = teacher
+      ? `<button type="button" class="phase-tile" data-action="setPhase" data-phase-id="${item.id}" aria-label="Перейти к этапу «${item.title}», ${item.from}–${item.to} мин"${available ? '' : ' disabled'}>${content}</button>`
+      : `<div class="phase-tile">${content}</div>`;
+    return `<li${phase.id === item.id ? ' aria-current="step"' : ''}>${tile}</li>`;
+  }).join('')}</ol>`;
 }
 
 function lessonGuide() {
@@ -142,7 +146,7 @@ function renderActions(ctx) {
   const cannot = condition => condition && !busy ? '' : 'disabled';
   const incomeNote = view.startIncomeGranted
     ? 'Стартовый доход каждого жителя · 18 личных баллов + 2 в казну.'
-    : 'Стартовые баллы можно выдать с 8-й до 30-й минуты.';
+    : 'Стартовые баллы можно выдать на этапах «Стартовый доход и налог» и «Строительство».';
   return `
     <div class="teacher-control-grid">
       <section class="panel teacher-taxes" aria-labelledby="taxes-heading">
@@ -150,7 +154,7 @@ function renderActions(ctx) {
         <button type="button" class="button button-primary" data-action="startIncome" ${cannot(canAward && !view.startIncomeGranted)}>${view.startIncomeGranted ? 'Стартовые баллы начислены' : 'Начислить всем по 20'}</button>
         <p class="field-note">${incomeNote}</p>
         <h3>Баллы за активность</h3>
-        ${canAward ? awardForms(ctx) : '<p class="field-note">Доступно с 8-й по 30-ю минуту.</p>'}
+        ${canAward ? awardForms(ctx) : '<p class="field-note">Начисление доступно на этапах «Стартовый доход и налог» и «Строительство».</p>'}
       </section>
       <section class="panel teacher-events" aria-labelledby="events-heading">
         <header class="section-heading"><h2 id="events-heading">События</h2><p>Во время строительства можно запустить до двух событий.</p></header>
@@ -189,6 +193,8 @@ export function renderTeacher(ctx) {
   if (!view) return `<div class="teacher-page teacher-page-setup">${renderSetup(ctx)}${lessonGuide()}</div>`;
   const started = view.startedAt != null;
   const complete = view.phase.id === 'complete';
+  const canChangePhase = started && !complete && !busy;
+  const hasLaterPhase = PHASES.some(phase => phase.from > view.phase.from);
   const disabled = busy ? 'disabled' : '';
   let lessonAction = '';
   if (!started) lessonAction = `<button type="button" class="button button-primary" data-action="start" ${disabled}>Начать урок</button>`;
@@ -197,10 +203,11 @@ export function renderTeacher(ctx) {
     <div class="teacher-page">
       <section class="panel teacher-overview">
         <div class="overview-heading">
-          <div><p class="eyebrow">Ведущий · Урок</p><h1>${esc(view.phase.title)}</h1><p>${lessonPlan[view.phase.id] || (started ? 'Результаты урока доступны на мультиборде.' : 'Откройте мультиборд и запустите таймер, когда будете готовы начать урок.')}</p></div>
+          <div><p class="eyebrow">Ведущий · Урок</p><h1 id="teacher-phase-title" tabindex="-1">${esc(view.phase.title)}</h1><p>${lessonPlan[view.phase.id] || (started ? 'Результаты урока доступны на мультиборде.' : 'Откройте мультиборд и запустите таймер, когда будете готовы начать урок.')}</p></div>
           <div class="overview-timer"><span>До конца урока</span>${clock(ctx)}${lessonAction}</div>
         </div>
-        ${phaseTrack(view.phase)}
+        ${phaseTrack(view.phase, { teacher: true, canChange: canChangePhase })}
+        ${started && hasLaterPhase ? '<p class="lesson-phase-hint">Выберите этап, чтобы перейти к нему досрочно.</p>' : ''}
         ${started ? `<div class="lesson-controls">
           <button type="button" class="button button-quiet" data-action="restart" ${disabled}>Начать заново</button>
           ${complete ? '' : `<button type="button" class="button button-quiet" data-action="finish" ${disabled}>Завершить игру</button>`}

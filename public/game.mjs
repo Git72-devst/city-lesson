@@ -130,14 +130,17 @@ export function createGame({ teams }, { allowLegacyRoster = false } = {}) {
       purchases: [], quotasPassed: 0, trafficPenalty: 0, blockedBuilding: null,
     };
   });
-  return { startedAt: null, finishedAt: null, startIncomeGranted: false, teams: roster, events: [] };
+  return { startedAt: null, finishedAt: null, minimumPhaseId: null, startIncomeGranted: false, teams: roster, events: [] };
 }
 
 export function getPhase(game, now = Date.now()) {
   if (game.finishedAt != null) return complete;
   if (game.startedAt == null || now < game.startedAt) return lobby;
   const elapsed = (now - game.startedAt) / MINUTE;
-  return PHASES.find(phase => elapsed >= phase.from && elapsed < phase.to) ?? complete;
+  const automatic = PHASES.find(phase => elapsed >= phase.from && elapsed < phase.to);
+  if (!automatic) return complete;
+  const minimum = PHASES.find(phase => phase.id === game.minimumPhaseId);
+  return minimum && minimum.from > automatic.from ? minimum : automatic;
 }
 
 function personalFunds(team) {
@@ -237,6 +240,17 @@ function withTeacher(game, action, phase, now) {
     return { message: '45-минутный таймер запущен.' };
   }
 
+  if (action.type === 'setPhase') {
+    requireRule(phase.id !== 'lobby', 'Сначала начните урок.', 409);
+    requireRule(action.startedAt === game.startedAt, 'Состояние урока изменилось. Проверьте его и повторите действие.', 409);
+    requireRule(phase.id !== 'complete', 'Урок уже завершён.', 409);
+    const target = PHASES.find(phase => phase.id === action.phaseId);
+    requireRule(target, 'Выберите этап урока из списка.');
+    requireRule(target.from > phase.from, 'Выберите более поздний этап урока.', 409);
+    game.minimumPhaseId = target.id;
+    return { message: `Открыт этап «${target.title}».` };
+  }
+
   if (action.type === 'finish') {
     requireRule(game.startedAt != null, 'Сначала начните урок.', 409);
     requireRule(phase.id !== 'complete', 'Урок уже завершён.', 409);
@@ -252,7 +266,7 @@ function withTeacher(game, action, phase, now) {
   }
 
   if (action.type === 'startIncome') {
-    requireRule(['income', 'build'].includes(phase.id), 'Стартовый доход доступен с 8-й по 30-ю минуту.', 409);
+    requireRule(['income', 'build'].includes(phase.id), 'Стартовый доход можно выдать на этапе дохода или строительства.', 409);
     requireRule(!game.startIncomeGranted, 'Стартовый доход уже начислен.', 409);
     for (const team of game.teams) {
       for (const player of team.players) awardIncome(team, player, 20);
@@ -263,7 +277,7 @@ function withTeacher(game, action, phase, now) {
   }
 
   if (action.type === 'award') {
-    requireRule(['income', 'build'].includes(phase.id), 'Начисление баллов доступно с 8-й по 30-ю минуту.', 409);
+    requireRule(['income', 'build'].includes(phase.id), 'Баллы можно начислять на этапе дохода или строительства.', 409);
     requireRule(Number.isInteger(action.amount) && action.amount >= 1 && action.amount <= 100, 'Введите целое число баллов от 1 до 100.');
     const teams = action.teamId ? game.teams.filter(team => team.id === action.teamId) : game.teams;
     requireRule(teams.length > 0, 'Команда не найдена.', 404);
@@ -345,7 +359,7 @@ function withTeam(game, role, action, phase) {
   requireRule(team, 'Команда не найдена.', 404);
 
   if (action.type === 'drawCards' || action.type === 'acceptCards') {
-    requireRule(['draw', 'income', 'build'].includes(phase.id), 'Жребий доступен с 3-й по 30-ю минуту.', 409);
+    requireRule(['draw', 'income', 'build'].includes(phase.id), 'Жребий доступен с этапа «Правила и жребий» до окончания строительства.', 409);
     if (action.type === 'acceptCards') {
       requireRule(team.cards.length, 'Сначала вытяните карточки.', 409);
       team.cardsAccepted = true;
@@ -363,7 +377,7 @@ function withTeam(game, role, action, phase) {
   }
 
   if (action.type === 'contribute') {
-    requireRule(['income', 'build'].includes(phase.id), 'Взносы доступны с 8-й по 30-ю минуту.', 409);
+    requireRule(['income', 'build'].includes(phase.id), 'Взносы можно делать на этапе дохода или строительства.', 409);
     const player = team.players.find(entry => entry.id === action.playerId);
     requireRule(player, 'Игрок не найден.', 404);
     const amount = parseContribution(action.amount);
@@ -376,7 +390,7 @@ function withTeam(game, role, action, phase) {
   }
 
   requireRule(['buy', 'quota'].includes(action.type), 'Это действие недоступно команде.', 403);
-  requireRule(phase.id === 'build', 'Магазин и «Квоты» открыты с 12-й по 30-ю минуту.', 409);
+  requireRule(phase.id === 'build', 'Магазин и «Квоты» открыты на этапе строительства.', 409);
   if (action.type === 'buy') return buyBuilding(team, action.buildingId);
   return finishQuota(team, action);
 }

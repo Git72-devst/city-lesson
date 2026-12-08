@@ -354,6 +354,7 @@ async function act(action, trigger) {
     if (result.message) flash(result.message, result.code === 'INSUFFICIENT_FUNDS' ? 'info' : 'success');
     setBusy(trigger, false);
     render({ preserve: !restarted, restoreFields: !restarted && action.type === 'award' });
+    if (action.type === 'setPhase') app.querySelector('#teacher-phase-title')?.focus({ preventScroll: true });
   } catch (error) {
     if (error.data?.view) {
       const { restarted } = updateView(error.data.view);
@@ -486,6 +487,10 @@ app.addEventListener('click', async event => {
     button.disabled = true;
     await sync();
     button.disabled = false;
+    return;
+  }
+  if (button.dataset.action === 'setPhase') {
+    if (role === 'teacher') await act({ type: 'setPhase', phaseId: button.dataset.phaseId }, button);
     return;
   }
   if (button.dataset.action) {

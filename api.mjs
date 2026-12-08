@@ -112,11 +112,18 @@ async function lesson(request, storage, code, type) {
       return reply({ view: view(), ...(role.type === 'teacher' ? { boardCode: room.boardCode } : {}) });
     }
     const { token: _token, ...action } = body;
+    const changesPhase = action.type === 'setPhase';
+    if (changesPhase && role.type !== 'teacher') {
+      return reply({ error: 'Только ведущий может переключать этапы.', view: view() }, 403);
+    }
+    const currentRun = action.startedAt === room.game.startedAt;
+    const actor = role.teamId ?? role.type;
+    const requestScope = changesPhase ? `${actor}:setPhase:${room.game.startedAt}` : actor;
     const id = typeof action.requestId === 'string' && /^[a-z0-9-]{8,60}$/i.test(action.requestId)
-      ? `${role.teamId ?? role.type}:${action.requestId}` : null;
-    const repeated = id && room.requests.find(receipt => receipt.id === id);
+      ? `${requestScope}:${action.requestId}` : null;
+    const repeated = id && (!changesPhase || currentRun) && room.requests.find(receipt => receipt.id === id);
     if (repeated) return reply({ ...repeated.result, view: view() });
-    if (Object.hasOwn(action, 'startedAt') && action.startedAt !== room.game.startedAt) {
+    if (Object.hasOwn(action, 'startedAt') && !currentRun) {
       return reply({ error: 'Состояние урока изменилось. Проверьте его и повторите действие.', view: view() }, 409);
     }
     let result;
