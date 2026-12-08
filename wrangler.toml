@@ -4,10 +4,10 @@ compatibility_date = "2026-01-01"
 workers_dev = true
 
 [vars]
-PAGES_ORIGIN = "https://your-username.github.io"
+PAGES_ORIGIN = "https://git72-devst.github.io"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "city-lesson"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "c135033a-96f9-4093-9b15-dc5132f3fdd6"
 migrations_dir = "migrations"
