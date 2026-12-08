@@ -1,4 +1,4 @@
-import { cp, writeFile } from 'node:fs/promises';
+import { cp, readFile, writeFile } from 'node:fs/promises';
 
 let origin;
 try {
@@ -14,5 +14,11 @@ try {
 const output = new URL('./dist/', import.meta.url);
 await cp(new URL('./public/', import.meta.url), output, { recursive: true });
 await writeFile(new URL('runtime.mjs', output), `export const API_ORIGIN = ${JSON.stringify(origin.origin)};\n`);
+if (/^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA ?? '')) {
+  const entry = new URL('index.html', output);
+  const html = await readFile(entry, 'utf8');
+  const revision = process.env.GITHUB_SHA.slice(0, 12);
+  await writeFile(entry, html.replace(/((?:href|src)="\.\/[\w-]+\.(?:css|mjs))"/g, `$1?v=${revision}"`));
+}
 await writeFile(new URL('.nojekyll', output), '');
 console.log('Готова сборка для GitHub Pages.');

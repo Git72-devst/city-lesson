@@ -3,7 +3,7 @@ import { renderTeam, updateQuotaProgress } from './team.mjs';
 import { API_ORIGIN } from './runtime.mjs';
 
 const app = document.querySelector('#app');
-const modeNav = document.querySelector('#mode-navigation');
+const modeNav = document.querySelector('#mode-navigation') ?? document.querySelector('#navigation');
 const rulesDialog = document.querySelector('#game-rules');
 const notification = document.querySelector('#notification');
 const params = new URLSearchParams(location.search);
@@ -38,6 +38,8 @@ let requestSequence = 0;
 let clockSync = { server: Date.now(), local: performance.now() };
 let notificationTimeout;
 let wheelAnimation = false;
+let connectionLost = false;
+let reconnectAt = 0;
 
 export function esc(value) {
   const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -140,6 +142,11 @@ function render({ preserve = false, restoreFields = preserve } = {}) {
     : view && role === 'team' ? `<span class="nav-timer"><span aria-hidden="true">◷</span> <strong data-clock>${formatClock(45 * 60_000)}</strong></span>`
       : '<a class="nav-host" href="./">Главная</a>';
   if (role === 'home') app.innerHTML = renderHome();
+  else if (session && !view && connectionLost) app.innerHTML = `<section class="panel access-card">
+    <h1>Не удалось подключиться к уроку</h1>
+    <p>Сайт повторяет подключение к игровому серверу. Можно попробовать снова.</p>
+    <button class="button button-primary" type="button" data-action="retryConnection">Подключиться снова</button>
+  </section>`;
   else if (session && !view) app.innerHTML = '<section class="panel access-card"><h1>Открываем урок…</h1><p>Подключаемся к общему экрану и командам.</p></section>';
   else if (role === 'teacher') app.innerHTML = renderTeacher(ctx);
   else if (role === 'board') app.innerHTML = view ? renderBoard(ctx) : emptyRole();
@@ -157,19 +164,28 @@ function flash(message, kind = 'info', permanent = false) {
 }
 
 async function call(path, payload, token) {
-  const response = await fetch(`${API_ORIGIN}${path}`, {
-    method: payload ? 'POST' : 'GET',
-    headers: {
-      ...(payload ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    ...(payload ? { body: JSON.stringify(payload) } : {}),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(8000),
-  });
-  const json = await response.json();
-  if (!response.ok) throw Object.assign(new Error(json.error || 'Попробуйте ещё раз.'), { status: response.status, data: json });
-  return json;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(`${API_ORIGIN}${path}`, {
+      method: payload ? 'POST' : 'GET',
+      headers: {
+        ...(payload ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      ...(payload ? { body: JSON.stringify(payload) } : {}),
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    const json = await response.json();
+    if (!response.ok) {
+      if (typeof json?.error !== 'string') throw new Error('Неожиданный ответ игрового сервера.');
+      throw Object.assign(new Error(json.error), { status: response.status, data: json });
+    }
+    return json;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function path(kind) {
@@ -186,12 +202,14 @@ function updateView(fresh) {
 }
 
 async function sync(initial = false) {
-  if (!session || polling || busy || wheelAnimation || view?.phase.id === 'complete') return;
+  if (!session || polling || busy || wheelAnimation || view?.phase.id === 'complete' || Date.now() < reconnectAt) return;
   polling = true;
   const currentSequence = requestSequence;
   try {
     const result = await call(path('view'), null, session.token);
     if (currentSequence !== requestSequence) return;
+    connectionLost = false;
+    reconnectAt = 0;
     boardCode = result.boardCode ?? boardCode;
     const changed = updateView(result.view);
     if (role !== 'teacher') store(sessionStorage, readerStorage, session);
@@ -204,10 +222,17 @@ async function sync(initial = false) {
       else store(sessionStorage, readerStorage, null);
       session = null;
       view = null;
+      connectionLost = false;
+      reconnectAt = 0;
       render();
       flash(error.message, 'error', true);
     } else {
-      flash('Связь прервалась. Восстанавливаем подключение к уроку…', 'offline', true);
+      reconnectAt = Date.now() + 5000;
+      if (!connectionLost) {
+        connectionLost = true;
+        if (view) flash('Связь прервалась. Восстанавливаем подключение к уроку…', 'offline', true);
+        else render();
+      }
     }
   } finally {
     polling = false;
@@ -352,17 +377,24 @@ app.addEventListener('click', async event => {
     render();
     return;
   }
+  if (button.dataset.action === 'retryConnection') {
+    reconnectAt = 0;
+    button.disabled = true;
+    await sync();
+    button.disabled = false;
+    return;
+  }
   if (button.dataset.action) {
     const { action: type, event: eventType, buildingId } = button.dataset;
     act({ type, event: eventType, buildingId }, button);
   }
 });
 
-document.querySelector('#open-game-rules').addEventListener('click', () => {
+document.querySelector('#open-game-rules')?.addEventListener('click', () => {
   rulesDialog.showModal();
   rulesDialog.querySelector('.rules-steps').scrollTop = 0;
 });
-rulesDialog.addEventListener('click', event => {
+rulesDialog?.addEventListener('click', event => {
   if (event.target === rulesDialog) rulesDialog.close();
 });
 
@@ -374,4 +406,7 @@ render();
 sync(true);
 setInterval(() => sync(), 1500);
 setInterval(updateClocks, 250);
-window.addEventListener('online', () => sync());
+window.addEventListener('online', () => {
+  reconnectAt = 0;
+  sync();
+});
