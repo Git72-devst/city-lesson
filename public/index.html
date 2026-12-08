@@ -41,7 +41,7 @@
       <ol class="rules-steps" tabindex="0" aria-label="Правила игры">
         <li>
           <h3>Войдите в команду</h3>
-          <p>Откройте ссылку от ведущего или введите полный код в поле «Код команды» и нажмите «Войти». Ваша цель — построить город и учесть потребности его жителей.</p>
+          <p>Откройте ссылку от ведущего или введите общий «Код урока» и нажмите «Продолжить». Затем выберите свою команду из списка. Ваша цель — построить город и учесть потребности его жителей.</p>
         </li>
         <li>
           <h3>Узнайте, кто живёт в вашем городе</h3>
@@ -68,6 +68,21 @@
       <form class="rules-dialog-footer" method="dialog">
         <button class="button button-primary" type="submit">Понятно</button>
       </form>
+    </div>
+  </dialog>
+  <dialog class="rules-dialog site-qr-dialog" id="site-qr-dialog" aria-labelledby="site-qr-title">
+    <div class="rules-dialog-panel">
+      <header class="rules-dialog-heading">
+        <h2 id="site-qr-title">QR-код сайта</h2>
+        <form method="dialog">
+          <button class="rules-dialog-close" type="submit" aria-label="Закрыть QR-код" autofocus>×</button>
+        </form>
+      </header>
+      <div class="site-qr-content">
+        <img src="./site-qr.png" width="450" height="450" alt="QR-код для перехода на сайт «Город для всех»" loading="lazy">
+        <p>Наведите камеру телефона на код, откройте сайт и введите код урока.</p>
+        <a href="https://git72-devst.github.io/city-lesson/">git72-devst.github.io/city-lesson/</a>
+      </div>
     </div>
   </dialog>
 </body>

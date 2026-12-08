@@ -97,31 +97,12 @@
 .lesson-phases li[aria-current='step'] { color: #273521; background: #e5f2da; border-color: #e5f2da; }
 .lesson-phases li[aria-current='step'] small { color: #42593a; }
 
-.class-code, .invite-actions, .invite-team-name { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
-.class-code { width: fit-content; background: #faf7fd; border: 1px solid var(--line); padding: .4rem .4rem .4rem .85rem; border-radius: 12px; }
-.class-code > span { font-size: .9rem; color: var(--muted); }
-.class-code strong { color: var(--dark); letter-spacing: .06em; }
-.class-code .button, .invite-row .button { min-height: 2.5rem; padding: .45rem .7rem; font-size: .875rem; }
-.invite-list { margin-top: 1rem; }
-.invite-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: .75rem;
-  align-items: center;
-  padding: .65rem 0;
-  border-top: 1px solid var(--line);
-}
-.invite-row code {
-  color: var(--dark);
-  background: var(--lilac);
-  border-radius: 8px;
-  padding: .45rem .65rem;
-  width: fit-content;
-  font-size: .875rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.invite-team-name strong { overflow-wrap: anywhere; }
+.class-code, .invite-actions { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+.class-code { width: fit-content; max-width: 100%; background: var(--lilac); padding: .65rem .75rem .65rem 1rem; border-radius: 14px; }
+.class-code > span { font-size: .9rem; color: var(--muted); font-weight: 650; }
+.class-code strong { color: var(--dark); font-size: 1.5rem; font-variant-numeric: tabular-nums; letter-spacing: .12em; }
+.class-code .button, .invite-actions .button { min-height: 2.5rem; padding: .45rem .75rem; font-size: .875rem; }
+.invite-actions { margin-top: .75rem; }
 .team-mark {
   display: inline-grid;
   flex: 0 0 auto;
@@ -237,8 +218,6 @@
   .overview-timer { justify-items: start; }
   .lesson-phases { margin-top: 1rem; }
   .lesson-phases li { padding: .55rem .5rem; }
-  .invite-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .invite-actions { grid-column: 1 / -1; }
   .standings, .board-reflection ol { grid-template-columns: 1fr; }
 }
 
@@ -246,7 +225,6 @@
   .setup-team-row { grid-template-columns: 1.8rem minmax(0, 1fr); }
   .setup-team-row .team-mark { min-width: 1.8rem; }
   .setup-team-row .form-field:last-child { grid-column: 2; }
-  .invite-row { grid-template-columns: 1fr; }
   .award-form { grid-template-columns: minmax(0, 1fr) 5rem; }
   .award-form .button { grid-column: 1 / -1; }
 }

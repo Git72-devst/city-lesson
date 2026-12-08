@@ -229,6 +229,13 @@ body[data-mode="board"] .site-content { max-width: 1580px; }
 }
 .hero-content h1 span { color: #d9bbff; }
 .hero-description { max-width: 23rem; margin-top: 1.4rem; color: #eedff7; font-size: clamp(1rem, 1.65vw, 1.16rem); }
+.hero-qr {
+  margin-top: 1rem;
+  border-color: #ffffff3f;
+  background: #ffffff14;
+  color: #fff;
+}
+.hero-qr:hover { background: #ffffff25; }
 .mode-grid {
   display: grid;
   grid-template-columns: 1.36fr 1fr 1fr;
@@ -258,6 +265,13 @@ body[data-mode="board"] .site-content { max-width: 1580px; }
 .join-inputs > input { text-transform: uppercase; min-width: 0; flex: 1 1 auto; }
 .join-inputs > .button { flex: 0 0 auto; }
 .join-form small { font-size: .86rem; color: var(--muted); }
+.join-selection { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.join-selection p { margin: 0; color: var(--muted); }
+.join-selection strong { color: var(--ink); letter-spacing: .08em; }
+.join-team-heading { margin-top: .8rem; }
+.join-team-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; list-style: none; margin: .5rem 0 0; padding: 0; }
+.join-team-list .button { width: 100%; height: 100%; text-align: center; overflow-wrap: anywhere; }
+.connection-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .rules-dialog {
   width: min(42rem, calc(100% - 1.5rem));
   max-height: calc(100vh - 1.5rem);
@@ -319,6 +333,11 @@ body[data-mode="board"] .site-content { max-width: 1580px; }
   border-top: 1px solid var(--line);
 }
 .rules-dialog-footer .button { min-width: 7.5rem; }
+.site-qr-dialog { width: min(27rem, calc(100% - 1.5rem)); }
+.site-qr-content { display: grid; justify-items: center; gap: .65rem; padding: var(--rules-padding); text-align: center; overflow: auto; }
+.site-qr-content img { width: min(100%, 17rem); height: auto; image-rendering: pixelated; }
+.site-qr-content p { color: var(--muted); }
+.site-qr-content a { overflow-wrap: anywhere; }
 .access-card { max-width: 560px; margin: 1.5rem auto; padding: 2rem; }
 .access-card .join-form { margin-top: 1.2rem; }
 .loading-message { color: var(--muted); }

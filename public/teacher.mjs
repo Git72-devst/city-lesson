@@ -11,7 +11,7 @@ const clockDuration = 45 * 60 * 1000;
 const pointsFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
 const lessonPlan = {
-  entry: 'Разделите класс на команды, раздайте коды и попросите открыть игру. У каждой команды свой город и свои жители.',
+  entry: 'Разделите класс на команды. Покажите общий код урока и попросите команды открыть игру и выбрать своё название.',
   draw: 'Команды крутят колесо и принимают выпавшие карточки. Напомните о потребностях всех жителей и о двух обязательных зданиях, школе и больнице.',
   income: 'Начислите по 20 баллов. Спросите, почему у жителя появилось 18 личных баллов и откуда взялись 2 балла в общей казне.',
   build: 'Напомните про добровольные взносы и «Квоты». Спросите, попадёт ли каждый житель в школу и где он сможет отдыхать. Запустите одно или два события с интервалом 5–7 минут.',
@@ -41,7 +41,7 @@ function renderSetup({ busy }) {
       <header class="section-heading">
         <p class="eyebrow">Ведущий</p>
         <h1 id="setup-title">Подготовьте урок</h1>
-        <p>Введите названия команд и укажите число участников. Сайт сразу выдаст ссылки и коды для входа.</p>
+        <p>Введите названия команд и укажите число участников. Все команды войдут по одному коду урока и выберут своё название.</p>
       </header>
       <form data-form="create" class="teacher-setup-form">
         <label class="form-field setup-team-count">Количество команд
@@ -75,7 +75,7 @@ function lessonGuide() {
   return `
     <details class="panel teacher-guide">
       <summary>Памятка ведущего</summary>
-      <p>Подготовьте по одному устройству для каждой команды и откройте мультиборд на общем экране.</p>
+      <p>Подготовьте по одному устройству для каждой команды и откройте мультиборд на общем экране. Покажите общий код урока. На главной странице команды введут этот код и выберут своё название.</p>
       <ol>${PHASES.filter(phase => lessonPlan[phase.id]).map(phase => `
         <li><strong>${phase.from}–${phase.to} мин · ${phase.title}</strong><p>${lessonPlan[phase.id]}</p></li>`).join('')}</ol>
       <ol>${REFLECTION.map(question => `<li>${question}</li>`).join('')}</ol>
@@ -84,30 +84,21 @@ function lessonGuide() {
     </details>`;
 }
 
-function renderInvites({ view, classCode, origin, boardCode, esc }) {
+function renderInvites({ classCode, origin, boardCode, esc }) {
+  const lesson = new URL('./', origin);
+  lesson.searchParams.set('class', classCode);
   const board = new URL('./', origin);
   board.search = new URLSearchParams({ class: classCode, board: boardCode }).toString();
   return `
     <section class="panel teacher-invites" aria-labelledby="invites-heading">
       <header class="section-heading split-heading">
-        <div><h2 id="invites-heading">Приглашения</h2><p>Передайте ссылку или код для входа на одном устройстве от команды.</p></div>
+        <div><h2 id="invites-heading">Вход в урок</h2><p>Команды открывают сайт, вводят общий код и выбирают своё название. По одному устройству на команду.</p></div>
         <a class="button button-quiet" href="${esc(board.href)}" target="_blank" rel="noopener">Открыть мультиборд</a>
       </header>
-      <div class="class-code"><span>Код урока</span> <strong>${esc(classCode)}</strong><button type="button" class="button button-quiet" data-copy="${esc(classCode)}">Копировать</button></div>
-      <div class="invite-list">
-        ${view.teams.map(team => {
-          const link = new URL('./', origin);
-          link.search = new URLSearchParams({ class: classCode, team: team.code }).toString();
-          const fullCode = `${classCode}-${team.code}`;
-          return `<div class="invite-row">
-            <div class="invite-team-name">${mark(team)}<strong>${esc(team.name)}</strong></div>
-            <code>${esc(fullCode)}</code>
-            <div class="invite-actions">
-              <button type="button" class="button button-quiet" data-copy="${esc(fullCode)}" aria-label="Копировать код команды ${esc(team.name)}">Копировать код</button>
-              <button type="button" class="button button-quiet" data-copy="${esc(link.href)}" aria-label="Копировать ссылку команды ${esc(team.name)}">Копировать ссылку</button>
-            </div>
-          </div>`;
-        }).join('')}
+      <div class="class-code"><span>Код для всех команд</span> <strong>${esc(classCode)}</strong><button type="button" class="button button-quiet" data-copy="${esc(classCode)}">Копировать код</button></div>
+      <div class="invite-actions">
+        <button type="button" class="button button-quiet" data-copy="${esc(lesson.href)}">Копировать ссылку на урок</button>
+        <button type="button" class="button button-quiet" data-open-site-qr>Показать QR-код сайта</button>
       </div>
     </section>`;
 }
@@ -212,7 +203,7 @@ export function renderBoard(ctx) {
     <div class="board-page">
       <section class="panel board-overview">
         <div class="overview-heading">
-          <div><p class="eyebrow">Мультиборд · Урок ${esc(classCode)}</p><h1>${isReflection ? 'Обсудим итоги' : hasEndings ? 'Итоги строительства' : 'Город для всех'}</h1><p>${esc(view.phase.title)}</p></div>
+          <div><p class="eyebrow">Мультиборд · Код урока ${esc(classCode)}</p><h1>${isReflection ? 'Обсудим итоги' : hasEndings ? 'Итоги строительства' : 'Город для всех'}</h1><p>${esc(view.phase.title)}</p></div>
           <div class="overview-timer"><span>До конца урока</span>${clock(ctx)}</div>
         </div>
         ${phaseTrack(view.phase)}
