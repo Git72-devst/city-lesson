@@ -1,10 +1,10 @@
-import { PHASES } from './game.mjs';
 import { renderTeacher, renderBoard } from './teacher.mjs';
 import { renderTeam, updateQuotaProgress } from './team.mjs';
 import { API_ORIGIN } from './runtime.mjs';
 
 const app = document.querySelector('#app');
-const nav = document.querySelector('#navigation');
+const modeNav = document.querySelector('#mode-navigation');
+const rulesDialog = document.querySelector('#game-rules');
 const notification = document.querySelector('#notification');
 const params = new URLSearchParams(location.search);
 const baseUrl = new URL('./', location.href);
@@ -96,15 +96,6 @@ function renderHome() {
         <p>Общий экран с событиями, таймером и итогами команд.</p>
         <a class="button button-quiet" href="?screen">Открыть экран</a>
       </article>
-    </section>
-    <section class="home-plan" id="rules" aria-labelledby="rules-title">
-      <div class="home-plan-title"><h2 id="rules-title">Как проходит урок</h2><p>От жребия до обсуждения итогов</p></div>
-      <ol class="home-phases">${PHASES.map(phase => `<li><strong>${esc(phase.title)}</strong><span>${phase.from}–${phase.to} мин</span></li>`).join('')}</ol>
-      <details class="home-rules"><summary>Памятка игрока</summary>
-        <p><strong>Доход → 10% в казну → магазин.</strong> Остаток идёт в личный кошелёк. Команда может пополнять казну добровольными взносами.</p>
-        <p>Сначала договоритесь о школе и больнице. Сверьтесь с карточками жителей. Если баллов на покупку не хватает, пройдите «Квоты».</p>
-        <button type="button" class="button button-quiet" data-print>Распечатать памятку</button>
-      </details>
     </section>`;
 }
 
@@ -145,8 +136,9 @@ function render({ preserve = false, restoreFields = preserve } = {}) {
   const previous = preserve ? captureInputs() : null;
   const ctx = { view, origin: baseUrl.href, classCode: session?.classCode, boardCode, formatClock, esc, busy, teamTab };
   document.body.dataset.mode = role;
-  nav.innerHTML = role === 'home' ? '<a href="#rules">Как играть</a><a class="nav-host" href="?host">Ведущему</a>'
-    : `<a href="./#rules">Правила игры</a>${view && role === 'team' ? `<span class="nav-timer"><span aria-hidden="true">◷</span> <strong data-clock>${formatClock(45 * 60_000)}</strong></span>` : '<a class="nav-host" href="./">Главная</a>'}`;
+  modeNav.innerHTML = role === 'home' ? '<a class="nav-host" href="?host">Ведущему</a>'
+    : view && role === 'team' ? `<span class="nav-timer"><span aria-hidden="true">◷</span> <strong data-clock>${formatClock(45 * 60_000)}</strong></span>`
+      : '<a class="nav-host" href="./">Главная</a>';
   if (role === 'home') app.innerHTML = renderHome();
   else if (session && !view) app.innerHTML = '<section class="panel access-card"><h1>Открываем урок…</h1><p>Подключаемся к общему экрану и командам.</p></section>';
   else if (role === 'teacher') app.innerHTML = renderTeacher(ctx);
@@ -364,6 +356,14 @@ app.addEventListener('click', async event => {
     const { action: type, event: eventType, buildingId } = button.dataset;
     act({ type, event: eventType, buildingId }, button);
   }
+});
+
+document.querySelector('#open-game-rules').addEventListener('click', () => {
+  rulesDialog.showModal();
+  rulesDialog.querySelector('.rules-steps').scrollTop = 0;
+});
+rulesDialog.addEventListener('click', event => {
+  if (event.target === rulesDialog) rulesDialog.close();
 });
 
 if (inLink && session && role !== 'teacher') {
