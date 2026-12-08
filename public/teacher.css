@@ -71,6 +71,20 @@
 }
 .overview-timer .button-primary { margin-top: .5rem; background: #e5f2da; color: #273521; border-color: transparent; }
 .overview-timer .button-primary:not(:disabled):hover { background: #f1fae9; color: #273521; }
+.lesson-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .55rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #ffffff29;
+}
+.lesson-controls .button-quiet { color: #fff; border-color: #b9a4d2; background: #ffffff0f; }
+.lesson-controls .button-quiet:not(:disabled):hover { color: #fff; border-color: #dccbee; background: #ffffff26; }
+.lesson-controls [data-action='finish'] { color: #ffe9dc; border-color: #d3a28d; }
+.lesson-controls [data-action='finish']:not(:disabled):hover { color: #ffe9dc; border-color: #ffe9dc; }
+.lesson-controls .button:focus-visible { outline-color: #e5f2da; }
 .lesson-phases {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -216,6 +230,7 @@
   .teacher-page .split-heading .button { justify-self: start; }
   .overview-heading { flex-direction: column; gap: .9rem; }
   .overview-timer { justify-items: start; }
+  .lesson-controls { justify-content: flex-start; }
   .lesson-phases { margin-top: 1rem; }
   .lesson-phases li { padding: .55rem .5rem; }
   .standings, .board-reflection ol { grid-template-columns: 1fr; }

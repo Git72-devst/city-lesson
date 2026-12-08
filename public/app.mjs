@@ -6,6 +6,7 @@ const app = document.querySelector('#app');
 const modeNav = document.querySelector('#mode-navigation') ?? document.querySelector('#navigation');
 const rulesDialog = document.querySelector('#game-rules');
 const siteQrDialog = document.querySelector('#site-qr-dialog');
+const lessonActionDialog = document.querySelector('#lesson-action-dialog');
 const notification = document.querySelector('#notification');
 const params = new URLSearchParams(location.search);
 const baseUrl = new URL('./', location.href);
@@ -42,9 +43,23 @@ let clockSync = { server: Date.now(), local: performance.now() };
 let notificationTimeout;
 let wheelAnimation = false;
 let connectionLost = false;
-let reconnectAt = 0;
+let nextSyncAt = 0;
 let joinCode = lessonCodePattern.test(linkedLesson) ? linkedLesson : '';
 let joinTeams = null;
+let pendingLessonAction = null;
+
+const lessonConfirmations = {
+  restart: {
+    title: 'Начать игру заново?',
+    description: 'Баллы, постройки, карточки и события сбросятся. Команды останутся в уроке с тем же кодом. Чтобы запустить таймер, нажмите «Начать урок».',
+    button: 'Начать заново',
+  },
+  finish: {
+    title: 'Завершить игру?',
+    description: 'Таймер остановится. Команды и мультиборд сразу увидят итоги.',
+    button: 'Завершить игру',
+  },
+};
 
 export function esc(value) {
   const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -58,7 +73,8 @@ function formatClock(milliseconds) {
 
 function updateClocks() {
   const current = clockSync.server + performance.now() - clockSync.local;
-  const remaining = view?.startedAt ? view.startedAt + 45 * 60_000 - current : 45 * 60_000;
+  const remaining = view?.phase.id === 'complete' ? 0
+    : view?.startedAt != null ? view.startedAt + 45 * 60_000 - current : 45 * 60_000;
   for (const clock of document.querySelectorAll('[data-clock]')) {
     const text = formatClock(remaining);
     if (clock.textContent !== text) clock.textContent = text;
@@ -89,14 +105,12 @@ function joinForm() {
 
 function renderHome() {
   return `
-    <section class="home-hero" aria-labelledby="home-title">
-      <div class="hero-visual"><img src="./city-hero.jpg" alt="" width="1536" height="1024" fetchpriority="high"></div>
-      <div class="hero-content">
-        <p class="hero-label"><span aria-hidden="true">◷</span> Командная игра · 45 минут</p>
-        <h1 id="home-title">Город<br> <span>для всех</span></h1>
-        <p class="hero-description">Постройте город, в котором хочется жить. Распределите бюджет и учтите потребности каждого жителя.</p>
-        <button class="button hero-qr" type="button" data-open-site-qr aria-haspopup="dialog" aria-controls="site-qr-dialog">QR-код сайта</button>
+    <section class="home-intro" aria-labelledby="home-title">
+      <div>
+        <h1 id="home-title">Город мечты</h1>
+        <p>Распределите бюджет и постройте город с учётом потребностей жителей.</p>
       </div>
+      <button class="button button-quiet" type="button" data-open-site-qr aria-haspopup="dialog" aria-controls="site-qr-dialog">QR-код сайта</button>
     </section>
     <section class="mode-grid" aria-label="Режимы игры">
       <article class="panel mode-card mode-team">
@@ -107,11 +121,6 @@ function renderHome() {
         <div class="mode-heading"><span class="mode-icon icon-teacher" aria-hidden="true">✦</span><h2>Ведущему</h2></div>
         <p>Создайте урок, покажите общий код и запустите таймер.</p>
         <a class="button button-quiet" href="?host">${store(localStorage, roomStorage) ? 'Открыть панель' : 'Создать урок'}</a>
-      </article>
-      <article class="panel mode-card mode-board">
-        <div class="mode-heading"><span class="mode-icon icon-board" aria-hidden="true">▤</span><h2>Мультиборд</h2></div>
-        <p>Общий экран с событиями, таймером и итогами команд.</p>
-        <a class="button button-quiet" href="?screen">Открыть экран</a>
       </article>
     </section>`;
 }
@@ -211,24 +220,26 @@ function updateView(fresh) {
   const { serverNow, ...state } = fresh;
   const signature = JSON.stringify(state);
   const changed = signature !== view?.signature;
+  const restarted = view?.startedAt != null && view.startedAt !== fresh.startedAt;
+  if (restarted) teamTab = 'overview';
   clockSync = { server: serverNow, local: performance.now() };
   view = { ...fresh, signature };
-  return changed;
+  nextSyncAt = fresh.phase.id === 'complete' ? Date.now() + 5000 : 0;
+  return { changed, restarted };
 }
 
 async function sync(initial = false) {
-  if (!session || polling || busy || wheelAnimation || view?.phase.id === 'complete' || Date.now() < reconnectAt) return;
+  if (!session || polling || busy || wheelAnimation || Date.now() < nextSyncAt) return;
   polling = true;
   const currentSequence = requestSequence;
   try {
     const result = await call(path('view'), null, session.token);
     if (currentSequence !== requestSequence) return;
     connectionLost = false;
-    reconnectAt = 0;
     boardCode = result.boardCode ?? boardCode;
-    const changed = updateView(result.view);
+    const { changed, restarted } = updateView(result.view);
     if (role !== 'teacher') store(sessionStorage, readerStorage, session);
-    if (changed || initial) render({ preserve: !initial });
+    if (changed || initial) render({ preserve: !initial && !restarted });
     if (notification.dataset.kind === 'offline') flash('');
   } catch (error) {
     if (currentSequence !== requestSequence) return;
@@ -238,11 +249,11 @@ async function sync(initial = false) {
       session = null;
       view = null;
       connectionLost = false;
-      reconnectAt = 0;
+      nextSyncAt = 0;
       render();
       flash(error.message, 'error', true);
     } else {
-      reconnectAt = Date.now() + 5000;
+      nextSyncAt = Date.now() + 5000;
       if (!connectionLost) {
         connectionLost = true;
         if (view) flash('Связь прервалась. Восстанавливаем подключение к уроку…', 'offline', true);
@@ -297,7 +308,6 @@ async function chooseTeam(teamId, trigger) {
     joinTeams = null;
     teamTab = 'overview';
     connectionLost = false;
-    reconnectAt = 0;
     history.replaceState(null, '', '?play');
     updateView(result.view);
     setBusy(trigger, false);
@@ -314,7 +324,7 @@ async function act(action, trigger) {
   if (busy || !session) return;
   setBusy(trigger, true);
   requestSequence++;
-  const payload = { ...action, requestId: requestId() };
+  const payload = { startedAt: view?.startedAt ?? null, ...action, requestId: requestId() };
   const isDraw = action.type === 'drawCards' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wheel = app.querySelector('.character-wheel');
   if (isDraw && wheel) {
@@ -324,16 +334,16 @@ async function act(action, trigger) {
   try {
     const result = await call(path('action'), payload, session.token);
     if (wheelAnimation) await new Promise(resolve => setTimeout(resolve, 620));
-    updateView(result.view);
+    const { restarted } = updateView(result.view);
     if (result.code === 'INSUFFICIENT_FUNDS') teamTab = 'quotas';
     if (result.message) flash(result.message, result.code === 'INSUFFICIENT_FUNDS' ? 'info' : 'success');
     setBusy(trigger, false);
-    render({ preserve: true, restoreFields: action.type === 'award' });
+    render({ preserve: !restarted, restoreFields: !restarted && action.type === 'award' });
   } catch (error) {
     if (error.data?.view) {
-      updateView(error.data.view);
+      const { restarted } = updateView(error.data.view);
       setBusy(trigger, false);
-      render({ preserve: true });
+      render({ preserve: !restarted });
     }
     flash(error.status ? error.message : 'Связь прервалась. Проверьте состояние урока перед повтором.', 'error', true);
   } finally {
@@ -452,7 +462,7 @@ app.addEventListener('click', async event => {
     return;
   }
   if (button.dataset.action === 'retryConnection') {
-    reconnectAt = 0;
+    nextSyncAt = 0;
     button.disabled = true;
     await sync();
     button.disabled = false;
@@ -460,6 +470,16 @@ app.addEventListener('click', async event => {
   }
   if (button.dataset.action) {
     const { action: type, event: eventType, buildingId } = button.dataset;
+    if (type === 'finish' || type === 'restart') {
+      if (busy || role !== 'teacher' || view?.startedAt == null) return;
+      const confirmation = lessonConfirmations[type];
+      pendingLessonAction = { type, startedAt: view.startedAt, trigger: button };
+      lessonActionDialog.querySelector('h2').textContent = confirmation.title;
+      lessonActionDialog.querySelector('.lesson-action-description').textContent = confirmation.description;
+      lessonActionDialog.querySelector('[value="confirm"]').textContent = confirmation.button;
+      lessonActionDialog.showModal();
+      return;
+    }
     act({ type, event: eventType, buildingId }, button);
   }
 });
@@ -468,7 +488,16 @@ document.querySelector('#open-game-rules')?.addEventListener('click', () => {
   rulesDialog.showModal();
   rulesDialog.querySelector('.rules-steps').scrollTop = 0;
 });
-for (const dialog of [rulesDialog, siteQrDialog]) {
+lessonActionDialog?.addEventListener('submit', event => {
+  if (event.submitter?.value !== 'confirm' || !pendingLessonAction) return;
+  event.preventDefault();
+  const { type, startedAt, trigger } = pendingLessonAction;
+  pendingLessonAction = null;
+  lessonActionDialog.close();
+  act({ type, startedAt }, trigger);
+});
+
+for (const dialog of [rulesDialog, siteQrDialog, lessonActionDialog]) {
   dialog?.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
   });
@@ -484,6 +513,6 @@ if (joinCode) findLesson(joinCode, app.querySelector('.join-form button[type="su
 setInterval(() => sync(), 1500);
 setInterval(updateClocks, 250);
 window.addEventListener('online', () => {
-  reconnectAt = 0;
+  nextSyncAt = 0;
   sync();
 });

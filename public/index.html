@@ -5,20 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#25173d">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Город для всех — командная игра на один урок. Распределите городской бюджет и учтите потребности жителей.">
-  <title>Город для всех · Командная игра</title>
+  <meta name="description" content="Город мечты — командная игра на один урок. Распределите городской бюджет и учтите потребности жителей.">
+  <title>Город мечты · Командная игра</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./teacher.css">
   <link rel="stylesheet" href="./team.css">
   <script type="module" src="./app.mjs"></script>
 </head>
-<body>
+<body data-mode="home">
   <a class="skip-link" href="#content">К содержанию</a>
   <header class="site-header">
     <div class="site-header-inner">
-      <a class="brand" href="./" aria-label="Город для всех, главная">
+      <a class="brand" href="./" aria-label="Город мечты, главная">
         <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>Город для всех</span>
+        <span>Город мечты</span>
       </a>
       <nav class="site-nav" id="navigation" aria-label="Режимы игры">
         <button class="nav-rules" id="open-game-rules" type="button" aria-haspopup="dialog" aria-controls="game-rules">Как играть</button>
@@ -79,11 +79,23 @@
         </form>
       </header>
       <div class="site-qr-content">
-        <img src="./site-qr.png" width="450" height="450" alt="QR-код для перехода на сайт «Город для всех»" loading="lazy">
+        <img src="./site-qr.png" width="450" height="450" alt="QR-код для перехода на сайт «Город мечты»" loading="lazy">
         <p>Наведите камеру телефона на код, откройте сайт и введите код урока.</p>
         <a href="https://git72-devst.github.io/city-lesson/">git72-devst.github.io/city-lesson/</a>
       </div>
     </div>
+  </dialog>
+  <dialog class="rules-dialog lesson-action-dialog" id="lesson-action-dialog" aria-labelledby="lesson-action-title" aria-describedby="lesson-action-description">
+    <form class="rules-dialog-panel" method="dialog">
+      <header class="rules-dialog-heading">
+        <h2 id="lesson-action-title">Управление игрой</h2>
+      </header>
+      <p class="lesson-action-description" id="lesson-action-description"></p>
+      <div class="rules-dialog-footer">
+        <button class="button button-quiet" type="submit" value="cancel" autofocus>Отмена</button>
+        <button class="button button-primary" type="submit" value="confirm">Подтвердить</button>
+      </div>
+    </form>
   </dialog>
 </body>
 </html>

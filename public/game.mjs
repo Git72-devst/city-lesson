@@ -125,10 +125,11 @@ export function createGame({ teams }) {
       purchases: [], quotasPassed: 0, trafficPenalty: 0, blockedBuilding: null,
     };
   });
-  return { startedAt: null, startIncomeGranted: false, teams: roster, events: [] };
+  return { startedAt: null, finishedAt: null, startIncomeGranted: false, teams: roster, events: [] };
 }
 
 export function getPhase(game, now = Date.now()) {
+  if (game.finishedAt != null) return complete;
   if (game.startedAt == null || now < game.startedAt) return lobby;
   const elapsed = (now - game.startedAt) / MINUTE;
   return PHASES.find(phase => elapsed >= phase.from && elapsed < phase.to) ?? complete;
@@ -195,10 +196,11 @@ function teamView(team, includePrivate, includeCode, showEnding) {
 export function publicView(game, role, now = Date.now()) {
   const phase = getPhase(game, now);
   const showEnding = phase.from >= 30;
+  const finishedAt = phase.id === 'complete' ? game.finishedAt ?? game.startedAt + complete.from * MINUTE : null;
   const isTeacher = role.type === 'teacher';
   const ownTeam = role.type === 'team' ? game.teams.find(team => team.id === role.teamId) : null;
   return {
-    role, startedAt: game.startedAt, serverNow: now, phase,
+    role, startedAt: game.startedAt, finishedAt, serverNow: now, phase,
     teams: game.teams.map(team => teamView(team, isTeacher, isTeacher, showEnding)),
     team: ownTeam ? teamView(ownTeam, true, false, showEnding) : null,
     events: game.events, taxRate: 10, quotaTarget: QUOTAS.length, startIncomeGranted: game.startIncomeGranted,
@@ -228,6 +230,20 @@ function withTeacher(game, action, phase, now) {
     requireRule(game.startedAt == null, 'Таймер урока уже запущен.', 409);
     game.startedAt = now;
     return { message: '45-минутный таймер запущен.' };
+  }
+
+  if (action.type === 'finish') {
+    requireRule(game.startedAt != null, 'Сначала начните урок.', 409);
+    requireRule(phase.id !== 'complete', 'Урок уже завершён.', 409);
+    game.finishedAt = now;
+    return { message: 'Урок завершён. Итоги и вопросы для обсуждения доступны на мультиборде.' };
+  }
+
+  if (action.type === 'restart') {
+    requireRule(game.startedAt != null, 'Сначала начните урок.', 409);
+    const teams = game.teams.map(team => ({ name: team.name, code: team.code, playerCount: team.players.length }));
+    Object.assign(game, createGame({ teams }));
+    return { message: 'Игра сброшена. Код урока сохранён. Запустите таймер, когда все будут готовы.' };
   }
 
   if (action.type === 'startIncome') {

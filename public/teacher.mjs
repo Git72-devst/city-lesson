@@ -25,7 +25,9 @@ function points(value) {
 
 function clock(ctx) {
   const { view, formatClock } = ctx;
-  const remaining = view.startedAt ? Math.max(0, view.startedAt + clockDuration - view.serverNow) : clockDuration;
+  let remaining = clockDuration;
+  if (view.phase.id === 'complete') remaining = 0;
+  else if (view.startedAt != null) remaining = Math.max(0, view.startedAt + clockDuration - view.serverNow);
   return `<strong class="lesson-clock" data-clock>${formatClock(remaining)}</strong>`;
 }
 
@@ -174,17 +176,24 @@ function standings({ view, esc }, board = false) {
 export function renderTeacher(ctx) {
   const { view, busy, esc } = ctx;
   if (!view) return `<div class="teacher-page teacher-page-setup">${renderSetup(ctx)}${lessonGuide()}</div>`;
+  const started = view.startedAt != null;
+  const complete = view.phase.id === 'complete';
+  const disabled = busy ? 'disabled' : '';
   let lessonAction = '';
-  if (!view.startedAt) lessonAction = `<button type="button" class="button button-primary" data-action="start" ${busy ? 'disabled' : ''}>Начать урок</button>`;
-  if (view.phase.id === 'complete') lessonAction = '<button type="button" class="button button-primary" data-action="newLesson">Подготовить новый урок</button>';
+  if (!started) lessonAction = `<button type="button" class="button button-primary" data-action="start" ${disabled}>Начать урок</button>`;
+  if (complete) lessonAction = `<button type="button" class="button button-primary" data-action="newLesson" ${disabled}>Подготовить новый урок</button>`;
   return `
     <div class="teacher-page">
       <section class="panel teacher-overview">
         <div class="overview-heading">
-          <div><p class="eyebrow">Ведущий · Урок</p><h1>${esc(view.phase.title)}</h1><p>${lessonPlan[view.phase.id] || (view.startedAt ? 'Результаты урока доступны на мультиборде.' : 'Откройте мультиборд и запустите таймер, когда будете готовы начать урок.')}</p></div>
+          <div><p class="eyebrow">Ведущий · Урок</p><h1>${esc(view.phase.title)}</h1><p>${lessonPlan[view.phase.id] || (started ? 'Результаты урока доступны на мультиборде.' : 'Откройте мультиборд и запустите таймер, когда будете готовы начать урок.')}</p></div>
           <div class="overview-timer"><span>До конца урока</span>${clock(ctx)}${lessonAction}</div>
         </div>
         ${phaseTrack(view.phase)}
+        ${started ? `<div class="lesson-controls">
+          <button type="button" class="button button-quiet" data-action="restart" ${disabled}>Начать заново</button>
+          ${complete ? '' : `<button type="button" class="button button-quiet" data-action="finish" ${disabled}>Завершить игру</button>`}
+        </div>` : ''}
       </section>
       ${renderInvites(ctx)}
       ${renderActions(ctx)}
@@ -203,7 +212,7 @@ export function renderBoard(ctx) {
     <div class="board-page">
       <section class="panel board-overview">
         <div class="overview-heading">
-          <div><p class="eyebrow">Мультиборд · Код урока ${esc(classCode)}</p><h1>${isReflection ? 'Обсудим итоги' : hasEndings ? 'Итоги строительства' : 'Город для всех'}</h1><p>${esc(view.phase.title)}</p></div>
+          <div><p class="eyebrow">Мультиборд · Код урока ${esc(classCode)}</p><h1>${isReflection ? 'Обсудим итоги' : hasEndings ? 'Итоги строительства' : 'Город мечты'}</h1><p>${esc(view.phase.title)}</p></div>
           <div class="overview-timer"><span>До конца урока</span>${clock(ctx)}</div>
         </div>
         ${phaseTrack(view.phase)}

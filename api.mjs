@@ -113,6 +113,9 @@ async function lesson(request, storage, code, type) {
       ? `${role.teamId ?? role.type}:${action.requestId}` : null;
     const repeated = id && room.requests.find(receipt => receipt.id === id);
     if (repeated) return reply({ ...repeated.result, view: view() });
+    if (Object.hasOwn(action, 'startedAt') && action.startedAt !== room.game.startedAt) {
+      return reply({ error: 'Состояние урока изменилось. Проверьте его и повторите действие.', view: view() }, 409);
+    }
     let result;
     try {
       result = applyAction(room.game, role, action, now);
