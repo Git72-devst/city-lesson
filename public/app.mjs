@@ -10,6 +10,8 @@ const lessonActionDialog = document.querySelector('#lesson-action-dialog');
 const notification = document.querySelector('#notification');
 const params = new URLSearchParams(location.search);
 const baseUrl = new URL('./', location.href);
+const buildVersion = new URL(import.meta.url).searchParams.get('v');
+const teacherLink = buildVersion ? `./index.html?host&v=${encodeURIComponent(buildVersion)}` : '?host';
 const roomStorage = `city-lesson.host.${baseUrl.pathname}`;
 const readerStorage = `city-lesson.reader.${baseUrl.pathname}`;
 const store = (storage, key, value) => {
@@ -122,7 +124,7 @@ function renderHome() {
       <article class="panel mode-card mode-teacher">
         <div class="mode-heading"><span class="mode-icon icon-teacher" aria-hidden="true">✦</span><h2>Ведущему</h2></div>
         <p>Создайте урок, покажите общий код и запустите таймер.</p>
-        <a class="button button-quiet" href="?host">${store(localStorage, roomStorage) ? 'Открыть панель' : 'Создать урок'}</a>
+        <a class="button button-quiet" href="${teacherLink}">${store(localStorage, roomStorage) ? 'Открыть панель' : 'Создать урок'}</a>
       </article>
     </section>`;
 }
@@ -131,7 +133,7 @@ function emptyRole() {
   if (role === 'team') return `<section class="panel access-card"><h1>Вход в урок</h1>${joinForm()}</section>`;
   if (role === 'board') return `<section class="panel access-card">
       <h1>Мультиборд</h1><p>Откройте ссылку на мультиборд в панели ведущего на устройстве, подключённом к общему экрану.</p>
-      <a class="button button-primary" href="?host">Панель ведущего</a>
+      <a class="button button-primary" href="${teacherLink}">Панель ведущего</a>
     </section>`;
   return '';
 }
@@ -173,7 +175,7 @@ function render({ preserve = false, restoreFields = preserve } = {}) {
   const previous = preserve ? captureInputs() : null;
   const ctx = { view, origin: baseUrl.href, classCode: session?.classCode, boardCode, formatClock, esc, busy, teamTab };
   document.body.dataset.mode = role;
-  modeNav.innerHTML = role === 'home' ? '<a class="nav-host" href="?host">Ведущему</a>'
+  modeNav.innerHTML = role === 'home' ? `<a class="nav-host" href="${teacherLink}">Ведущему</a>`
     : view && role === 'team' ? `<span class="nav-timer"><span aria-hidden="true">◷</span> <strong data-clock>${formatClock(45 * 60_000)}</strong></span>`
       : '<a class="nav-host" href="./">Главная</a>';
   if (role === 'home') app.innerHTML = renderHome();
