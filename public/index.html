@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#25173d">
+  <meta name="theme-color" content="#1e233d">
+  <link rel="icon" type="image/webp" href="./art/mark.webp">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Город мечты — командная игра на один урок. Распределите городской бюджет и учтите потребности жителей.">
   <title>Город мечты · Командная игра</title>
@@ -17,11 +18,13 @@
   <header class="site-header">
     <div class="site-header-inner">
       <a class="brand" href="./" aria-label="Город мечты, главная">
-        <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+        <img src="./art/mark.webp" alt="" width="36" height="48">
         <span>Город мечты</span>
       </a>
       <nav class="site-nav" id="navigation" aria-label="Режимы игры">
-        <button class="nav-rules" id="open-game-rules" type="button" aria-haspopup="dialog" aria-controls="game-rules">Как играть</button>
+        <button class="nav-rules" id="open-game-rules" type="button" aria-haspopup="dialog" aria-controls="game-rules">
+          <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C10 4 5 3.5 2 4.5v15c3-1 8-.5 10 1.5 2-2 7-2.5 10-1.5v-15C19 3.5 14 4 12 6v15"/></svg>
+          Как играть</button>
         <span class="mode-navigation" id="mode-navigation"></span>
       </nav>
     </div>
@@ -41,7 +44,7 @@
       <ol class="rules-steps" tabindex="0" aria-label="Правила игры">
         <li>
           <h3>Войдите в команду</h3>
-          <p>Откройте ссылку от ведущего или введите общий «Код урока» и нажмите «Продолжить». Затем выберите свою команду из списка. Ваша цель — построить город и учесть потребности его жителей.</p>
+          <p>Откройте ссылку от ведущего или введите код урока и нажмите «Продолжить». Выберите свою команду. Откроется вступительный ролик. Его можно пропустить или посмотреть снова по кнопке «Вступление».</p>
         </li>
         <li>
           <h3>Узнайте, кто живёт в вашем городе</h3>
@@ -62,7 +65,7 @@
         </li>
         <li>
           <h3>Посмотрите результат</h3>
-          <p>После завершения строительства сайт покажет концовку города и оценки за справедливость, заботу и ответственность. Для концовки «Город для всех» нужны школа, больница и хотя бы 7 из 10 по каждому показателю. Итоги команд также появятся на мультиборде.</p>
+          <p>После строительства откроется одна из шести концовок. Нажмите «Читать историю», чтобы узнать, как ваши решения изменили жизнь города. Для концовки «Город для всех» нужны школа, больница и хотя бы 7 из 10 за справедливость, заботу и ответственность по отдельности. Итоги команд также появятся на мультиборде.</p>
         </li>
       </ol>
       <form class="rules-dialog-footer" method="dialog">
@@ -97,5 +100,17 @@
       </div>
     </form>
   </dialog>
+  <dialog class="rules-dialog story-dialog" id="story-dialog" aria-labelledby="story-title">
+    <form method="dialog"><button class="rules-dialog-close" aria-label="Закрыть историю" autofocus>×</button></form>
+    <div id="story-page"></div>
+  </dialog>
+  <section id="intro" role="dialog" aria-modal="true" aria-label="Вступление к игре «Город мечты»" hidden>
+    <video playsinline controls preload="none" aria-label="История города и его фонаря"></video>
+    <div id="intro-message" hidden>
+      <p role="status"></p>
+      <button class="button button-primary" id="intro-play">Смотреть со звуком</button>
+    </div>
+    <button class="intro-close" id="intro-close">Пропустить</button>
+  </section>
 </body>
 </html>

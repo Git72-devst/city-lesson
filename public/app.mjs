@@ -1,3 +1,5 @@
+import { showIntro, closeIntro } from './intro.mjs';
+import { storyPage, stories } from './epilogue.mjs';
 import { renderTeacher, renderBoard } from './teacher.mjs';
 import { renderTeam, updateQuotaProgress } from './team.mjs';
 import { API_ORIGIN } from './runtime.mjs';
@@ -7,6 +9,8 @@ const modeNav = document.querySelector('#mode-navigation') ?? document.querySele
 const rulesDialog = document.querySelector('#game-rules');
 const siteQrDialog = document.querySelector('#site-qr-dialog');
 const lessonActionDialog = document.querySelector('#lesson-action-dialog');
+const storyDialog = document.querySelector('#story-dialog');
+const storyContent = document.querySelector('#story-page');
 const notification = document.querySelector('#notification');
 const params = new URLSearchParams(location.search);
 const baseUrl = new URL('./', location.href);
@@ -26,6 +30,7 @@ const store = (storage, key, value) => {
 let role = params.has('host') ? 'teacher' : params.has('board') || params.has('screen') ? 'board'
   : params.has('team') || params.has('play') ? 'team' : 'home';
 const inLink = params.get('class') && (params.get('team') || params.get('board'));
+let autoIntro = Boolean(inLink && role === 'team');
 const cleanCode = value => (value ?? '').trim().toUpperCase();
 const lessonCodePattern = /^[A-Z2-9]{5}$/;
 const linkedLesson = role === 'home' ? cleanCode(params.get('class')) : '';
@@ -89,48 +94,68 @@ function joinForm() {
       <p>Урок <strong>${esc(joinCode)}</strong></p>
       <button class="button button-quiet" type="button" data-edit-lesson-code>Другой код</button>
     </div>
-    <h3 class="join-team-heading" id="choose-team-title">Выберите команду</h3>
+    <h3 class="sr-only" id="choose-team-title">Выберите команду</h3>
     <ul class="join-team-list" aria-labelledby="choose-team-title">${joinTeams.map(team => `
       <li><button class="button button-quiet" type="button" data-join-team="${esc(team.id)}">${esc(team.name)}</button></li>`).join('')}
     </ul>`;
   return `
     <form class="join-form" data-form="join">
-      <label for="join-code">Код урока</label>
+      <label class="sr-only" for="join-code">Код урока</label>
       <div class="join-inputs">
-        <input id="join-code" name="code" type="text" value="${esc(joinCode)}" placeholder="ABCDE" autocomplete="off"
+        <input id="join-code" name="code" type="text" value="${esc(joinCode)}" placeholder="Код урока" autocomplete="off"
           autocapitalize="characters" spellcheck="false" maxlength="5" aria-describedby="join-hint" required>
-        <button class="button button-primary" type="submit">Продолжить</button>
+        <button class="button button-primary" type="submit">Продолжить ${icon("arrow")}</button>
       </div>
       <small id="join-hint">Введите 5 символов с экрана ведущего.</small>
     </form>`;
 }
 
+const paths = {
+  play: '<path d="M7 4v16l13-8z" fill="currentColor"/>',
+  qr: '<path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h4v4M15 20v1M21 13v.5M11.5 12H12"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  teams: '<path d="M5 22V3M5 4c6-4 9 4 15 0v10c-6 4-9-4-15 0"/>',
+  users: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4c5 1 5 7 0 8m2 2q4 1 4 7"/>',
+  host: '<path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/>',
+  arrow: '<path d="M3 12h17m-7-7 7 7-7 7"/>',
+};
+
+function icon(name) {
+  return `<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">${paths[name]}</svg>`;
+}
+
+function navigation() {
+  if (role === 'home') return `
+    <button type="button" class="nav-qr" data-open-site-qr aria-haspopup="dialog" aria-controls="site-qr-dialog">${icon('qr')} QR-код<span class="qr-extra"> сайта</span></button>
+    <a class="nav-host" href="${teacherLink}">${icon('host')} Ведущему</a>`;
+  const book = role === 'teacher' ? '<button type="button" data-chapter="inclusive" aria-haspopup="dialog">Книга концовок</button>' : '';
+  const timer = view && role === 'team' ? `<span class="nav-timer">${icon('clock')} <strong data-clock>${formatClock(45 * 60_000)}</strong></span>` : '<a class="nav-host" href="./">Главная</a>';
+  return `<button class="nav-intro" type="button" data-open-intro aria-label="Вступление">${icon('play')}<span>Вступление</span></button>${book}${timer}`;
+}
+
 function renderHome() {
   return `
     <section class="home-hero" aria-labelledby="home-title">
-      <div class="hero-visual"><img src="./city-hero.jpg" alt="" width="1536" height="1024" fetchpriority="high"></div>
       <div class="hero-content">
-        <p class="hero-label">Командная игра · 45 минут</p>
-        <h1 id="home-title">Город<br> <span>мечты</span></h1>
-        <p>Постройте город, в котором хочется жить. Распределите бюджет и учтите потребности каждого жителя.</p>
-        <button class="button hero-qr" type="button" data-open-site-qr aria-haspopup="dialog" aria-controls="site-qr-dialog">QR-код сайта</button>
+        <p class="hero-label">Командная игра</p>
+        <h1 id="home-title">Город мечты</h1>
+        <p class="hero-copy">Постройте город, в котором найдётся место каждому</p>
+        <button class="watch-intro" type="button" data-open-intro>${icon('play')} Смотреть вступление</button>
       </div>
-    </section>
-    <section class="mode-grid" aria-label="Режимы игры">
-      <article class="panel mode-card mode-team">
-        <div class="mode-heading"><span class="mode-icon icon-team" aria-hidden="true">●◐</span><h2>Войти в урок</h2></div>
+      <section class="join-panel" aria-labelledby="join-title">
+        <h2 id="join-title">${joinTeams ? 'Выберите команду' : 'Войти в игру'}</h2>
         ${joinForm()}
-      </article>
-      <article class="panel mode-card mode-teacher">
-        <div class="mode-heading"><span class="mode-icon icon-teacher" aria-hidden="true">✦</span><h2>Ведущему</h2></div>
-        <p>Создайте урок, покажите общий код и запустите таймер.</p>
-        <a class="button button-quiet" href="${teacherLink}">${store(localStorage, roomStorage) ? 'Открыть панель' : 'Создать урок'}</a>
-      </article>
+      </section>
+      <ul class="game-facts" aria-label="Об игре">
+        <li>${icon('clock')} 45 минут</li>
+        <li>${icon('teams')} 1–4 команды</li>
+        <li>${icon('users')} 1–6 игроков<span> в команде</span></li>
+      </ul>
     </section>`;
 }
 
 function emptyRole() {
-  if (role === 'team') return `<section class="panel access-card"><h1>Вход в урок</h1>${joinForm()}</section>`;
+  if (role === 'team') return `<section class="panel access-card"><h1>${joinTeams ? "Выберите команду" : "Вход в урок"}</h1>${joinForm()}</section>`;
   if (role === 'board') return `<section class="panel access-card">
       <h1>Мультиборд</h1><p>Откройте ссылку на мультиборд в панели ведущего на устройстве, подключённом к общему экрану.</p>
       <a class="button button-primary" href="${teacherLink}">Панель ведущего</a>
@@ -175,9 +200,8 @@ function render({ preserve = false, restoreFields = preserve } = {}) {
   const previous = preserve ? captureInputs() : null;
   const ctx = { view, origin: baseUrl.href, classCode: session?.classCode, boardCode, formatClock, esc, busy, teamTab };
   document.body.dataset.mode = role;
-  modeNav.innerHTML = role === 'home' ? `<a class="nav-host" href="${teacherLink}">Ведущему</a>`
-    : view && role === 'team' ? `<span class="nav-timer"><span aria-hidden="true">◷</span> <strong data-clock>${formatClock(45 * 60_000)}</strong></span>`
-      : '<a class="nav-host" href="./">Главная</a>';
+  modeNav.innerHTML = navigation();
+  if (storyDialog.open && storyDialog.dataset.team && !view?.teams.some(team => team.ending)) storyDialog.close();
   if (role === 'home') app.innerHTML = renderHome();
   else if (session && !view && connectionLost) app.innerHTML = `<section class="panel access-card">
     <h1>Не удалось подключиться к уроку</h1>
@@ -255,12 +279,17 @@ async function sync(initial = false) {
     const { changed, restarted } = updateView(result.view);
     if (role !== 'teacher') store(sessionStorage, readerStorage, session);
     if (changed || initial) render({ preserve: !initial && !restarted });
+    if (autoIntro) {
+      autoIntro = false;
+      showIntro(true);
+    }
     if (notification.dataset.kind === 'offline') flash('');
   } catch (error) {
     if (currentSequence !== requestSequence) return;
     if ([403, 404].includes(error.status)) {
       if (role === 'teacher') store(localStorage, roomStorage, null);
       else store(sessionStorage, readerStorage, null);
+      autoIntro = false;
       session = null;
       view = null;
       connectionLost = false;
@@ -316,6 +345,8 @@ async function chooseTeam(teamId, trigger) {
   if (busy || !joinTeams?.some(team => team.id === teamId)) return;
   setBusy(trigger, true);
   try {
+    // Keep the user's team click as the media gesture, including on mobile.
+    showIntro(true);
     const result = await call(`/api/lessons/${joinCode}/join`, { teamId });
     role = 'team';
     session = { role, classCode: joinCode, token: result.teamCode };
@@ -329,6 +360,7 @@ async function chooseTeam(teamId, trigger) {
     render();
     flash('');
   } catch (error) {
+    closeIntro();
     flash(error.status ? error.message : 'Не удалось подключиться к команде. Попробуйте ещё раз.', 'error', true);
   } finally {
     setBusy(trigger, false);
@@ -439,13 +471,25 @@ async function copyText(text) {
   return copied;
 }
 
+document.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.hasAttribute('data-open-site-qr')) siteQrDialog.showModal();
+  if (button.hasAttribute('data-open-intro')) showIntro();
+  const id = button.dataset.storyTeam;
+  const team = id ? (view?.team?.id === id ? view.team : view?.teams.find(item => item.id === id)) : null;
+  const chapter = team?.ending?.id ?? button.dataset.chapter;
+  if (!Object.hasOwn(stories, chapter)) return;
+  storyDialog.dataset.team = id ?? '';
+  storyContent.innerHTML = storyPage(chapter, team, esc);
+  if (!storyDialog.open) storyDialog.showModal();
+  storyContent.scrollTop = 0;
+  storyDialog.querySelector('.rules-dialog-close').focus({ preventScroll: true });
+});
+
 app.addEventListener('click', async event => {
   const button = event.target.closest('button');
   if (!button) return;
-  if (button.hasAttribute('data-open-site-qr')) {
-    siteQrDialog?.showModal();
-    return;
-  }
   if (button.dataset.joinTeam) {
     await chooseTeam(button.dataset.joinTeam, button);
     return;
@@ -522,7 +566,7 @@ lessonActionDialog?.addEventListener('submit', event => {
   act({ type, startedAt }, trigger);
 });
 
-for (const dialog of [rulesDialog, siteQrDialog, lessonActionDialog]) {
+for (const dialog of [rulesDialog, siteQrDialog, lessonActionDialog, storyDialog]) {
   dialog?.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
   });

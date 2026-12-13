@@ -1,4 +1,5 @@
 import { MAX_PLAYERS_PER_TEAM, PHASES, REFLECTION, REFLECTION_SUMMARY } from './game.mjs';
+import { renderEpilogue } from './epilogue.mjs';
 
 const names = ['Огонь', 'Вода', 'Воздух', 'Земля'];
 const tokens = ['✹', '◒', '✦', '◆'];
@@ -44,36 +45,41 @@ function renderSetup({ busy }) {
   }).join('');
   return `
     <section class="panel teacher-setup" aria-labelledby="setup-title">
-      <header class="section-heading">
-        <p class="eyebrow">Ведущий</p>
-        <h1 id="setup-title">Подготовьте урок</h1>
-        <p>Введите названия команд и укажите число участников. Все команды войдут по одному коду урока и выберут своё название.</p>
-      </header>
-      <form data-form="create" class="teacher-setup-form">
-        <label class="form-field setup-team-count">Количество команд
-          <select name="teamCount">
-            <option value="1">1 команда</option>
-            <option value="2">2 команды</option>
-            <option value="3">3 команды</option>
-            <option value="4" selected>4 команды</option>
-          </select>
-        </label>
-        <div class="setup-teams">
-          ${names.map((name, index) => {
-            const number = index + 1;
-            return `<fieldset class="setup-team-row" data-setup-team="${number}" aria-label="Команда ${number}">
-              ${mark({ id: `t${number}` })}
-              <label class="form-field">Название команды ${number}
-                <input name="name${number}" value="${name}" maxlength="32" required autocomplete="off">
-              </label>
-              <label class="form-field">Участники
-                <select name="playerCount${number}" aria-label="Участники команды ${number}">${playerOptions}</select>
-              </label>
-            </fieldset>`;
-          }).join('')}
-        </div>
-        <button class="button button-primary" type="submit" ${disabled}>Создать урок</button>
-      </form>
+      <div class="setup-illustration" aria-hidden="true">
+        <img src="./art/lantern.webp" alt="" width="132" height="176">
+      </div>
+      <div class="setup-main">
+        <header class="section-heading">
+          <p class="eyebrow">Городской совет</p>
+          <h1 id="setup-title">Подготовьте урок</h1>
+          <p>Выберите число команд и настройте состав. Участники войдут по общему коду урока и выберут свою команду.</p>
+        </header>
+        <form data-form="create" class="teacher-setup-form">
+          <label class="form-field setup-team-count">Количество команд
+            <select name="teamCount">
+              <option value="1">1 команда</option>
+              <option value="2">2 команды</option>
+              <option value="3">3 команды</option>
+              <option value="4" selected>4 команды</option>
+            </select>
+          </label>
+          <div class="setup-teams">
+            ${names.map((name, index) => {
+              const number = index + 1;
+              return `<fieldset class="setup-team-row" data-setup-team="${number}" aria-label="Команда ${number}">
+                ${mark({ id: `t${number}` })}
+                <label class="form-field">Название команды ${number}
+                  <input name="name${number}" value="${name}" maxlength="32" required autocomplete="off">
+                </label>
+                <label class="form-field">Участники
+                  <select name="playerCount${number}" aria-label="Участники команды ${number}">${playerOptions}</select>
+                </label>
+              </fieldset>`;
+            }).join('')}
+          </div>
+          <button class="button button-primary" type="submit" ${disabled}>Создать урок</button>
+        </form>
+      </div>
     </section>`;
 }
 
@@ -109,13 +115,15 @@ function renderInvites({ classCode, origin, boardCode, esc }) {
   return `
     <section class="panel teacher-invites" aria-labelledby="invites-heading">
       <header class="section-heading split-heading">
-        <div><h2 id="invites-heading">Вход в урок</h2><p>Команды открывают сайт, вводят общий код и выбирают своё название. По одному устройству на команду.</p></div>
+        <div><h2 id="invites-heading">Приглашение команд</h2><p>Покажите код на общем экране. Каждая команда присоединяется с одного устройства.</p></div>
         <a class="button button-quiet" href="${esc(board.href)}" target="_blank" rel="noopener">Открыть мультиборд</a>
       </header>
-      <div class="class-code"><span>Код для всех команд</span> <strong>${esc(classCode)}</strong><button type="button" class="button button-quiet" data-copy="${esc(classCode)}">Копировать код</button></div>
-      <div class="invite-actions">
-        <button type="button" class="button button-quiet" data-copy="${esc(lesson.href)}">Копировать ссылку на урок</button>
-        <button type="button" class="button button-quiet" data-open-site-qr>Показать QR-код сайта</button>
+      <div class="invite-links">
+        <div class="class-code"><div><span>Код для всех команд</span><strong>${esc(classCode)}</strong></div><button type="button" class="button button-quiet" data-copy="${esc(classCode)}">Копировать код</button></div>
+        <div class="invite-actions">
+          <button type="button" class="button button-quiet" data-copy="${esc(lesson.href)}">Копировать ссылку на урок</button>
+          <button type="button" class="button button-quiet" data-open-site-qr>Показать QR-код сайта</button>
+        </div>
       </div>
     </section>`;
 }
@@ -150,7 +158,10 @@ function renderActions(ctx) {
   return `
     <div class="teacher-control-grid">
       <section class="panel teacher-taxes" aria-labelledby="taxes-heading">
-        <header class="section-heading"><h2 id="taxes-heading">Доход и налог</h2><p>С каждого начисления 10% автоматически переходит в казну команды.</p></header>
+        <header class="section-heading tax-heading">
+          <div><h2 id="taxes-heading">Доход и налог</h2><p>С каждого начисления 10% автоматически переходит в казну команды.</p></div>
+          <img src="./art/coin.webp" alt="" width="58" height="58" loading="lazy">
+        </header>
         <button type="button" class="button button-primary" data-action="startIncome" ${cannot(canAward && !view.startIncomeGranted)}>${view.startIncomeGranted ? 'Стартовые баллы начислены' : 'Начислить всем по 20'}</button>
         <p class="field-note">${incomeNote}</p>
         <h3>Баллы за активность</h3>
@@ -159,8 +170,8 @@ function renderActions(ctx) {
       <section class="panel teacher-events" aria-labelledby="events-heading">
         <header class="section-heading"><h2 id="events-heading">События</h2><p>Во время строительства можно запустить до двух событий.</p></header>
         <div class="event-controls">
-          <div class="event-option"><div><strong>💡 Грант</strong><p>+10 баллов в казну каждой команды.</p></div><button type="button" class="button button-quiet" data-action="event" data-event="grant" ${cannot(canEvent && !hasEvent('grant'))}>${hasEvent('grant') ? 'Запущено' : 'Запустить'}</button></div>
-          <div class="event-option"><div><strong>🚧 Пробки</strong><p>−2 к транспорту в городах без остановки.</p></div><button type="button" class="button button-quiet" data-action="event" data-event="traffic" ${cannot(canEvent && !hasEvent('traffic'))}>${hasEvent('traffic') ? 'Запущено' : 'Запустить'}</button></div>
+          <div class="event-option"><div><strong>Грант</strong><p>+10 баллов в казну каждой команды.</p></div><button type="button" class="button button-quiet" data-action="event" data-event="grant" ${cannot(canEvent && !hasEvent('grant'))}>${hasEvent('grant') ? 'Запущено' : 'Запустить'}</button></div>
+          <div class="event-option"><div><strong>Пробки</strong><p>−2 к транспорту в городах без остановки.</p></div><button type="button" class="button button-quiet" data-action="event" data-event="traffic" ${cannot(canEvent && !hasEvent('traffic'))}>${hasEvent('traffic') ? 'Запущено' : 'Запустить'}</button></div>
         </div>
         ${view.events.length ? `<ul class="event-history" aria-label="История событий">${[...view.events].reverse().map(event => `<li><strong>${esc(event.title)}</strong><p>${esc(event.message)}</p></li>`).join('')}</ul>` : ''}
       </section>
@@ -184,7 +195,7 @@ function standings({ view, esc }, board = false) {
         const score = team.scores[key];
         return `<div class="standing-metric metric-${key}"><dt>${label}</dt><dd><strong>${score}</strong><span> / 10</span></dd><meter min="0" max="10" value="${score}" aria-label="${label}">${score} из 10</meter></div>`;
       }).join('')}</dl>
-      ${team.ending ? `<div class="standing-ending"><span aria-hidden="true">${esc(team.ending.emoji)}</span><div><strong>${esc(team.ending.title)}</strong><p>${esc(team.ending.description)}</p></div></div>` : ''}
+      ${team.ending ? renderEpilogue(team, esc, true) : ''}
     </article>`).join('')}</div>`;
 }
 
@@ -201,9 +212,9 @@ export function renderTeacher(ctx) {
   if (complete) lessonAction = `<button type="button" class="button button-primary" data-action="newLesson" ${disabled}>Подготовить новый урок</button>`;
   return `
     <div class="teacher-page">
-      <section class="panel teacher-overview">
+      <section class="panel teacher-overview" aria-labelledby="teacher-phase-title">
         <div class="overview-heading">
-          <div><p class="eyebrow">Ведущий · Урок</p><h1 id="teacher-phase-title" tabindex="-1">${esc(view.phase.title)}</h1><p>${lessonPlan[view.phase.id] || (started ? 'Результаты урока доступны на мультиборде.' : 'Откройте мультиборд и запустите таймер, когда будете готовы начать урок.')}</p></div>
+          <div class="overview-main"><p class="eyebrow">Панель ведущего</p><h1 id="teacher-phase-title" tabindex="-1">${esc(view.phase.title)}</h1><p>${lessonPlan[view.phase.id] || (started ? 'Результаты урока доступны на мультиборде.' : 'Откройте мультиборд и запустите таймер, когда будете готовы начать урок.')}</p></div>
           <div class="overview-timer"><span>До конца урока</span>${clock(ctx)}${lessonAction}</div>
         </div>
         ${phaseTrack(view.phase, { teacher: true, canChange: canChangePhase })}
@@ -228,14 +239,17 @@ export function renderBoard(ctx) {
   const event = view.events.at(-1);
   return `
     <div class="board-page">
-      <section class="panel board-overview">
+      <section class="panel board-overview" aria-labelledby="board-title">
         <div class="overview-heading">
-          <div><p class="eyebrow">Мультиборд · Код урока ${esc(classCode)}</p><h1>${isReflection ? 'Обсудим итоги' : hasEndings ? 'Итоги строительства' : 'Город мечты'}</h1><p>${esc(view.phase.title)}</p></div>
-          <div class="overview-timer"><span>До конца урока</span>${clock(ctx)}</div>
+          <div class="overview-main"><p class="eyebrow">Общий экран</p><h1 id="board-title">${isReflection ? 'Обсудим итоги' : hasEndings ? 'Итоги строительства' : 'Город мечты'}</h1><p>${esc(view.phase.title)}</p></div>
+          <div class="board-status">
+            <div class="overview-code"><span>Код урока</span><strong>${esc(classCode)}</strong></div>
+            <div class="overview-timer"><span>До конца урока</span>${clock(ctx)}</div>
+          </div>
         </div>
         ${phaseTrack(view.phase)}
       </section>
-      ${event && !hasEndings ? `<section class="panel board-event" aria-label="Последнее событие"><span aria-hidden="true">${event.type === 'grant' ? '💡' : '🚧'}</span><div><h2>${esc(event.title)}</h2><p>${esc(event.message)}</p></div></section>` : ''}
+      ${event && !hasEndings ? `<section class="panel board-event" aria-label="Последнее событие">${event.type === 'grant' ? '<img src="./art/coin.webp" alt="" width="56" height="56">' : '<span aria-hidden="true">🚧</span>'}<div><h2>${esc(event.title)}</h2><p>${esc(event.message)}</p></div></section>` : ''}
       <section class="board-results" aria-labelledby="board-results"><h2 id="board-results">${hasEndings ? 'Концовки команд' : 'Рейтинг команд'}</h2>${standings(ctx, true)}</section>
       ${isReflection ? `<section class="panel board-reflection"><h2>Вопросы для обсуждения</h2><ol>${REFLECTION.map(question => `<li>${question}</li>`).join('')}</ol></section>` : ''}
     </div>`;
